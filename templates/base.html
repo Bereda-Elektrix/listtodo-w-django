@@ -1,0 +1,65 @@
+{% load static %}
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TODO</title>
+  <style>
+    .wrap{max-width:960px;margin:0 auto;padding:0 12px}
+    nav{max-width:960px;margin:12px auto;padding:0 12px}
+    .hero{max-width:960px;margin:16px auto;border-radius:12px;overflow:hidden;
+          box-shadow:0 6px 20px rgba(0,0,0,.12)}
+    .hero img{display:block;width:100%;height:240px;object-fit:cover}
+    .hero h1{margin:0;padding:14px 18px;font:600 22px/1.2 system-ui,Segoe UI,Roboto}
+
+    /* Box zespołu w prawym dolnym rogu */
+    .team{
+      position:fixed;right:16px;bottom:16px;z-index:9999;
+      background:rgba(255,255,255,.95);border:1px solid #e5e7eb;border-radius:10px;
+      box-shadow:0 4px 16px rgba(0,0,0,.12);padding:10px 12px;
+      font:500 12px/1.35 system-ui,Segoe UI,Roboto
+    }
+    .team b{display:block;margin-bottom:6px}
+    .team ul{margin:0;padding-left:18px}
+    .team li{margin:0}
+    @media (max-width:640px){.team{display:none}}
+  </style>
+</head>
+<body>
+  <nav class="wrap">
+ {% if user.is_authenticated %}
+  Witaj, {{ user.username }} |
+  <a href="{% url 'tasks:list' %}">Zadania</a> |
+  <a href="{% url 'tasks:project_list' %}">Projekty</a> |
+  <a href="{% url 'logout' %}">Wyloguj</a>
+ {% else %}
+  <a href="{% url 'login' %}">Logowanie</a> |
+  <a href="{% url 'signup' %}">Rejestracja</a>
+ {% endif %}
+
+</nav>
+
+  <hr>
+
+  <div class="hero">
+    <img src="{% static 'img/hero.jpg' %}" alt="Baner aplikacji">
+    <h1 class="wrap">ListToDO- aplikacja do organizowania zadań</h1>
+  </div>
+
+  <div class="wrap">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Zespół 4 -->
+  <div class="team">
+    <b>Projekt Apsi Zespół 4</b>
+    <ul>
+      <li>Jan Konarski</li>
+      <li>Adrian Bereda</li>
+      <li>Oskar Skurzyński</li>
+      <li>Viktoriia Kyryk</li>
+      <li>Wiktoria Stachera</li>
+    </ul>
+  </div>
+</body>
+</html>

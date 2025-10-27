@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h2>Moje zadania</h2>
+<p><a href="{% url 'tasks:create' %}">+ Dodaj zadanie</a></p>
+<ul>
+{% for t in tasks %}
+  <li>
+    {% if t.done %}✅{% else %}⬜{% endif %}
+    <strong>{{ t.title }}</strong>
+    {% if t.due_at %} — do: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
+    — {{ t.get_priority_display }}
+    [ <a href="{% url 'tasks:update' t.pk %}">edytuj</a> |
+      <a href="{% url 'tasks:delete' t.pk %}">usuń</a> ]
+  </li>
+{% empty %}
+  <li>Brak zadań.</li>
+{% endfor %}
+</ul>
+{% endblock %}

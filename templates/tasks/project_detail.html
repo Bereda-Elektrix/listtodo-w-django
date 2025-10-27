@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Projekt: {{ project.name }}</h2>
+
+  <p>
+    <a href="{% url 'tasks:project_task_create' project.pk %}">+ Dodaj zadanie w projekcie</a>
+    |
+    <a href="{% url 'tasks:project_update' project.pk %}">✏️ Edytuj projekt</a>
+    {% if user.id == project.created_by_id %}
+      |
+      <form action="{% url 'tasks:project_delete' project.pk %}" method="post" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" onclick="return confirm('Usunąć ten projekt?')">🗑️ Usuń projekt</button>
+      </form>
+    {% endif %}
+  </p>
+
+  <h3>Członkowie</h3>
+  <ul>
+    {% for m in project.members.all %}
+      <li>{{ m.username }}</li>
+    {% empty %}
+      <li>Brak członków.</li>
+    {% endfor %}
+  </ul>
+
+  <hr>
+
+  <h3>Zadania w projekcie</h3>
+  <ul>
+    {% for t in tasks %}
+      <li>
+        {% if t.done %}✅{% else %}⬜{% endif %}
+        <strong>{{ t.title }}</strong>
+        {% if t.due_at %} — termin: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
+        — priorytet: {{ t.get_priority_display }}
+        — autor: {{ t.user.username }}
+        {% if t.assignees.all %}
+          — przypisani:
+          {% for u in t.assignees.all %}
+            {{ u.username }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        {% endif %}
+        [ <a href="{% url 'tasks:update' t.pk %}">edytuj</a> |
+          <a href="{% url 'tasks:delete' t.pk %}">usuń</a> ]
+      </li>
+    {% empty %}
+      <li>Brak zadań w tym projekcie.</li>
+    {% endfor %}
+  </ul>
+
+  <hr>
+
+  <h3>Dodaj członków</h3>
+  <form method="post">
+    {% csrf_token %}
+    {{ members_form.as_p }}
+    <button type="submit">Dodaj</button>
+  </form>
+
+  <p style="margin-top:16px">
+    <a href="{% url 'tasks:project_list' %}">← Powrót do projektów</a>
+  </p>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Project members — {{ project.name }}</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save members</button>
+  <a href="{% url 'tasks:project_detail' project.pk %}">Back</a>
+</form>
+{% endblock %}

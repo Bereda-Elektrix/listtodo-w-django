@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ title }}</h2>
+<form method="post" class="task-form">
+  {% csrf_token %}
+
+  <p>{{ form.title.label_tag }} {{ form.title }}</p>
+  <p>{{ form.description.label_tag }} {{ form.description }}</p>
+  <p>{{ form.due_at.label_tag }} {{ form.due_at }}</p>
+  <p>{{ form.priority.label_tag }} {{ form.priority }}</p>
+  <p>{{ form.done }} {{ form.done.label_tag }}</p>
+
+  {% if form.share_with_others %}
+    <p>{{ form.share_with_others }} {{ form.share_with_others.label }}</p>
+    <div id="assignees-wrap" style="display:none; margin-left:1.5rem;">
+      <p>{{ form.assignees.label_tag }} {{ form.assignees }}</p>
+    </div>
+    <script>
+      (function () {
+        const cb = document.getElementById("id_share_with_others");
+        const wrap = document.getElementById("assignees-wrap");
+        function sync() { wrap.style.display = cb && cb.checked ? "" : "none"; }
+        if (cb) { cb.addEventListener("change", sync); }
+        // ustaw stan startowy
+        setTimeout(sync, 0);
+      })();
+    </script>
+  {% else %}
+    {# to jest np. formularz projektowy – nie ma checkboxa, tylko assignees #}
+    {% if form.assignees %}
+      <p>{{ form.assignees.label_tag }} {{ form.assignees }}</p>
+    {% endif %}
+  {% endif %}
+
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

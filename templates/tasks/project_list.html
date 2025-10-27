@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Projects</h2>
+  <p><a href="{% url 'tasks:project_create' %}">+ New project</a></p>
+
+  <ul>
+    {% for p in projects %}
+      <li>
+        <a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a>
+      </li>
+    {% empty %}
+      <li>No projects yet.</li>
+    {% endfor %}
+  </ul>
+
+  <hr>
+
+  <h2>Shared tasks</h2>
+  <ul>
+    {% for t in shared_tasks %}
+      <li>
+        {% if t.done %}✅{% else %}⬜{% endif %}
+        <strong>{{ t.title }}</strong>
+        {% if t.project %} — project: <em>{{ t.project.name }}</em>{% endif %}
+        {% if t.due_at %} — due: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
+        — priority: {{ t.get_priority_display }}
+        — owner: {{ t.user.username }}
+        {% if t.assignees.all %}
+          — assignees:
+          {% for u in t.assignees.all %}
+            {{ u.username }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        {% endif %}
+        [ <a href="{% url 'tasks:update' t.pk %}">edit</a> ]
+      </li>
+    {% empty %}
+      <li>No shared tasks.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
