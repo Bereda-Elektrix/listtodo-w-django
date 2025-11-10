@@ -252,3 +252,13 @@ Linki nawigacyjne:
 zalogowany: Zadania, Projekty, Wyloguj,
 
 niezalogowany: Logowanie, Rejestracja.
+
+
+TODO front-end:
+1. Przyciski powinny być jednakowego stylu -- wielkość, fonty, kolory.
+2. Przemyśleć trukturę -- np. czy filtrować również zadania w poszczególnych projektach.
+3. Szerokość boxów powinna być taka sama w Tasks i Projects.
+4. Wysokość pól w ustawieniach powinna być taka sama.
+5. Przemyśleć napisy, slogany.
+6. Wykonać więcej testów.
+7. Dodać component i sprint.
