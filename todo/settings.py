@@ -51,7 +51,8 @@ LOGIN_URL = "login"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # todo/settings.py
 DEBUG = True
-ALLOWED_HOSTS = []
+# Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 STATIC_URL = "static/"
 #STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev
 ROOT_URLCONF = "todo.urls"
@@ -62,5 +63,4 @@ SECRET_KEY = "USUNIETO"
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-
 

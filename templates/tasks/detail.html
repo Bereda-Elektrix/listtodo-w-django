@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load tz %}{% block content %}
+  <div class="page-header">
+    <h2 class="page-title">{{ task.title }}</h2>
+    <a href="{% url 'tasks:update' task.pk %}" class="btn">Edit</a>
+  </div>
+
+<div class="card detail-card-wide">
+  <div class="item-meta task-detail-meta" style="margin-bottom: 0.75rem;">
+    {% timezone "Europe/Warsaw" %}
+    {% if task.due_at %}Due: <span class="badge">{{ task.due_at|date:"d-m, H:i" }}</span>{% endif %}
+    Updated: <span class="badge">{{ task.updated_at|date:"d-m, H:i" }}</span>
+    {% endtimezone %}
+    Priority:
+    {% if task.priority == 1 %}<span class="badge priority-low">Low</span>{% endif %}
+    {% if task.priority == 2 %}<span class="badge priority-med">Medium</span>{% endif %}
+    {% if task.priority == 3 %}<span class="badge priority-high">High</span>{% endif %}
+    {% if task.priority == 4 %}<span class="badge priority-urgent">Urgent</span>{% endif %}
+    Author: <span class="badge">{{ task.user.username }}</span>
+    {% if task.component %}<span class="badge">{{ task.component }}</span>{% endif %}
+    {% if task.sprint %}<span class="badge">Sprint {{ task.sprint }}</span>{% endif %}
+    {% if task.severity %}<span class="badge badge-{{ task.severity }}">{{ task.get_severity_display }}</span>{% endif %}
+  </div>
+
+  {% if task.description %}
+    <h3>Description</h3>
+    <p style="margin-top:0.5rem;">{{ task.description }}</p>
+  {% endif %}
+
+  {% if not hide_comments %}
+  <h3 style="margin-top:1.5rem;">Comments</h3>
+  <div class="list" style="margin-top:0.5rem;">
+    {% for c in comments %}
+      <div class="list-item">
+        <div class="list-item-main">
+          <strong>{{ c.author.username }}</strong>
+          {% timezone "Europe/Warsaw" %}<span class="item-meta">{{ c.created_at|date:"d-m, H:i" }}</span>{% endtimezone %}
+          <p style="margin-top:0.25rem;">{{ c.content }}</p>
+        </div>
+      </div>
+    {% empty %}
+      <div class="list-item"><div class="list-item-main">No comments yet.</div></div>
+    {% endfor %}
+  </div>
+
+  <form method="post" style="margin-top:1rem;">
+    {% csrf_token %}
+    {{ comment_form.content.label_tag }}
+    {{ comment_form.content }}
+    <div class="actions comments-actions" style="margin-top:0.75rem;">
+      <button class="btn-outline" type="submit">Add comment</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <div class="actions" style="margin-top: 1rem;">
+    <a href="{% url 'tasks:list' %}?view=content" class="btn-outline">Back to list</a>
+    <a href="{% url 'tasks:delete' task.pk %}" class="btn-outline">Delete</a>
+  </div>
+</div>
+{% endblock %}

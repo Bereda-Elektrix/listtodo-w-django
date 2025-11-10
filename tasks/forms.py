@@ -14,14 +14,11 @@ class PersonalTaskForm(forms.ModelForm):
     )
     # NOWE: przełącznik współdzielenia
     share_with_others = forms.BooleanField(required=False, label="Work on this task with others")
-    assignees = forms.ModelMultipleChoiceField(
-        queryset=User.objects.none(), required=False, widget=forms.SelectMultiple, label="Assignees"
-    )
-    # NOWE: lista współwykonawców (uzupełniana w __init__)
+    # Checkboxy dla współwykonawców
     assignees = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=False,
-        widget=forms.SelectMultiple,
+        widget=forms.CheckboxSelectMultiple,
         label="Assignees"
     )
 
@@ -63,8 +60,19 @@ class PersonalTaskForm(forms.ModelForm):
     class Meta:
         model = Task
         # UWAGA: bez pola 'project'
-        fields = ["title", "description", "due_at", "priority", "done",
-                  "share_with_others", "assignees"]
+        fields = [
+            "title", "description", "due_at", "priority", "done",
+            "component", "sprint", "severity",
+            "share_with_others", "assignees"
+        ]
+        labels = {
+            "component": "Component",
+            "sprint": "Sprint",
+            "severity": "Priority",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }
 
 
 class ProjectTaskForm(forms.ModelForm):
@@ -73,10 +81,11 @@ class ProjectTaskForm(forms.ModelForm):
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
         input_formats=[DATETIME_INPUT_FORMAT],
     )
+    share_with_others = forms.BooleanField(required=False, label="Work on this task with others")
     assignees = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=False,
-        widget=forms.SelectMultiple,
+        widget=forms.CheckboxSelectMultiple,
         label="Assignees"
     )
 
@@ -86,22 +95,71 @@ class ProjectTaskForm(forms.ModelForm):
         self.fields["assignees"].queryset = (
             project.members.all() if project is not None else User.objects.none()
         )
+        inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
+        if inst and inst.assignees.exists():
+            self.fields["share_with_others"].initial = True
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("share_with_others"):
+            data["assignees"] = []
+        return data
+
+    def cleaned_state_allows_assignees(self) -> bool:
+        return bool(self.cleaned_data.get("share_with_others")) and bool(self.cleaned_data.get("assignees"))
 
     class Meta:
         model = Task
-        fields = ["title", "description", "due_at", "priority", "done", "assignees"]
+        fields = [
+            "title", "description", "due_at", "priority", "done",
+            "component", "sprint", "severity",
+            "assignees"
+        ]
+        labels = {
+            "component": "Component",
+            "sprint": "Sprint",
+            "severity": "Priority",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }
 
 
 class ProjectForm(forms.ModelForm):
+    work_with_others = forms.BooleanField(required=False, label="Work on this project with others")
+    due_at = forms.DateTimeField(
+        required=False,
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        input_formats=[DATETIME_INPUT_FORMAT],
+    )
     members = forms.ModelMultipleChoiceField(
-        queryset=User.objects.all(), required=False, widget=forms.SelectMultiple
+        queryset=User.objects.all(), required=False, widget=forms.CheckboxSelectMultiple, label="Members"
     )
     def __init__(self, *a, **kw):
         kw.pop("request_user", None)
         super().__init__(*a, **kw)
+        inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
+        if inst and inst.members.exists():
+            self.fields["work_with_others"].initial = True
     class Meta:
         model = Project
-        fields = ["name", "members"]
+        fields = ["name", "description", "due_at", "priority", "done", "members"]
+        labels = {
+            "name": "Title",
+            "description": "Description",
+            "due_at": "Due at",
+            "priority": "Priority",
+            "done": "Done",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("work_with_others"):
+            data["members"] = []
+        return data
 
 
 class ProjectMembersForm(forms.ModelForm):
@@ -120,3 +178,12 @@ class ProjectMembersForm(forms.ModelForm):
     class Meta:
         model = Project
         fields = ["members"]
+
+
+# --- Comments ---
+class TaskCommentForm(forms.Form):
+    content = forms.CharField(label="Comment", widget=forms.Textarea(attrs={"rows": 3}))
+
+
+class ProjectCommentForm(forms.Form):
+    content = forms.CharField(label="Comment", widget=forms.Textarea(attrs={"rows": 3}))

@@ -1,40 +1,96 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load tz %}
 {% block content %}
-  <h2>Projects</h2>
-  <p><a href="{% url 'tasks:project_create' %}">+ New project</a></p>
+  <div class="page-header">
+    <h2 class="page-title">Projects</h2>
+    <a href="{% url 'tasks:project_create' %}" class="btn">Add project</a>
+  </div>
 
-  <ul>
-    {% for p in projects %}
-      <li>
-        <a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a>
-      </li>
-    {% empty %}
-      <li>No projects yet.</li>
-    {% endfor %}
-  </ul>
+  <div class="card filter-card projects-card" style="margin-bottom: 1rem;">
+    <form method="get">
+      <input type="hidden" name="view" value="content" />
+      <div class="filters-row">
+        <div class="form-group">
+          <label for="q">Search</label>
+          <input id="q" name="q" type="text" placeholder="Search projects..." value="{{ filters.q }}" class="search-input" />
+        </div>
+        <div class="form-group">
+          <label for="component">Component</label>
+          <select id="component" name="component">
+            <option value="">— all —</option>
+            {% for c in components %}
+              <option value="{{ c }}" {% if filters.component == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sprint">Sprint</label>
+          <input id="sprint" name="sprint" type="number" min="1" placeholder="e.g. 12" value="{{ filters.sprint }}" />
+        </div>
+        <div class="form-group">
+          <label for="severity">Priority</label>
+          <select id="severity" name="severity">
+            {% for val,label in severities %}
+              <option value="{{ val }}" {% if filters.severity == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="filters-inline" style="margin-top: 0.25rem;">
+        <div class="keys keys-wide">
+          <strong>Keys:</strong>
+          <span class="key-item"><input type="checkbox" id="private" name="private" value="1" {% if filters.private %}checked{% endif %} />
+          <span class="badge badge-private">Private</span></span>
+          <span class="key-item"><input type="checkbox" id="group" name="group" value="1" {% if filters.group %}checked{% endif %} />
+          <span class="badge badge-group">Group</span></span>
+          <span class="key-item"><input type="checkbox" id="finished" name="finished" value="1" {% if filters.finished %}checked{% endif %} />
+          <span class="badge badge-finished">Finished</span></span>
+        </div>
+        <div class="actions filter-actions projects-filters" style="min-width: 320px;">
+          <button class="btn-outline" type="submit">Filter</button>
+          <a class="btn-outline btn-clear-link" href="{% url 'tasks:project_list' %}?view=content">Clear</a>
+        </div>
+      </div>
+    </form>
+  </div>
 
-  <hr>
-
-  <h2>Shared tasks</h2>
-  <ul>
-    {% for t in shared_tasks %}
-      <li>
-        {% if t.done %}✅{% else %}⬜{% endif %}
-        <strong>{{ t.title }}</strong>
-        {% if t.project %} — project: <em>{{ t.project.name }}</em>{% endif %}
-        {% if t.due_at %} — due: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
-        — priority: {{ t.get_priority_display }}
-        — owner: {{ t.user.username }}
-        {% if t.assignees.all %}
-          — assignees:
-          {% for u in t.assignees.all %}
-            {{ u.username }}{% if not forloop.last %}, {% endif %}
-          {% endfor %}
-        {% endif %}
-        [ <a href="{% url 'tasks:update' t.pk %}">edit</a> ]
-      </li>
-    {% empty %}
-      <li>No shared tasks.</li>
-    {% endfor %}
-  </ul>
+  <div class="card compact-card projects-card">
+    <ul class="list">
+      {% for p in projects %}
+        <li class="list-item">
+          <div class="list-item-main">
+            <strong><a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a></strong>
+            {% timezone "Europe/Warsaw" %}
+            <div class="item-meta" style="margin-top:0.25rem;">due: {% if p.due_at %}{{ p.due_at|date:"d-m-Y, H:i" }}{% else %}—{% endif %}</div>
+            <div class="item-meta">{% if p.last_task_update %}updated: {{ p.last_task_update|date:"d-m-Y, H:i" }}{% endif %}</div>
+            {% endtimezone %}
+          </div>
+          <div class="list-badges">
+            <div class="badge-priority">
+              {% if p.priority == 1 %}<span class="badge priority-low">Low</span>
+              {% elif p.priority == 2 %}<span class="badge priority-med">Medium</span>
+              {% elif p.priority == 3 %}<span class="badge priority-high">High</span>
+              {% elif p.priority == 4 %}<span class="badge priority-urgent">Urgent</span>{% endif %}
+            </div>
+            <div class="badge-access">
+              {% if p.member_count > 1 %}
+                <span class="badge badge-group">Group</span>
+              {% else %}
+                <span class="badge badge-private">Private</span>
+              {% endif %}
+            </div>
+            <div class="badge-done">
+              {% if p.done %}<span class="badge badge-finished">Finished</span>
+              {% elif p.task_count and p.open_count == 0 %}<span class="badge badge-finished">Finished</span>{% endif %}
+            </div>
+          </div>
+          <div class="list-item-actions">
+            <a class="btn-link" href="{% url 'tasks:project_update' p.pk %}">Edit</a>
+            <a class="btn-link" href="{% url 'tasks:project_delete' p.pk %}">Delete</a>
+          </div>
+        </li>
+      {% empty %}
+        <li class="list-item"><span class="muted">No projects.</span></li>
+      {% endfor %}
+    </ul>
+  </div>
 {% endblock %}

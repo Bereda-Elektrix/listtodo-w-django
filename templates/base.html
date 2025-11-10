@@ -1,65 +1,944 @@
 {% load static %}
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>TODO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ListToDo – Task Management</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%232563eb'/%3E%3Cpath d='M10 8v16h12' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
   <style>
-    .wrap{max-width:960px;margin:0 auto;padding:0 12px}
-    nav{max-width:960px;margin:12px auto;padding:0 12px}
-    .hero{max-width:960px;margin:16px auto;border-radius:12px;overflow:hidden;
-          box-shadow:0 6px 20px rgba(0,0,0,.12)}
-    .hero img{display:block;width:100%;height:240px;object-fit:cover}
-    .hero h1{margin:0;padding:14px 18px;font:600 22px/1.2 system-ui,Segoe UI,Roboto}
-
-    /* Box zespołu w prawym dolnym rogu */
-    .team{
-      position:fixed;right:16px;bottom:16px;z-index:9999;
-      background:rgba(255,255,255,.95);border:1px solid #e5e7eb;border-radius:10px;
-      box-shadow:0 4px 16px rgba(0,0,0,.12);padding:10px 12px;
-      font:500 12px/1.35 system-ui,Segoe UI,Roboto
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --primary-light: #e0e7ff;
+      --secondary: #64748b;
+      --light: #f8fafc;
+      --dark: #1e293b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
     }
-    .team b{display:block;margin-bottom:6px}
-    .team ul{margin:0;padding-left:18px}
-    .team li{margin:0}
-    @media (max-width:640px){.team{display:none}}
+
+    body.theme-light { --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+    body.theme-dark {
+      --primary: #0ea5e9;
+      --primary-dark: #0369a1;
+      --primary-light: #082f49;
+      --secondary: #93c5fd;
+      --light: #0b1220;
+      --dark: #e5e7eb;
+      --border: #1f2937;
+      --success: #22c55e;
+      --bg: radial-gradient(1000px 300px at 0% 0%, #0b1220 0%, #111827 40%, #0b1220 100%);
+      color-scheme: dark;
+    }
+    body.theme-blue {
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --primary-light: #dbeafe;
+      --secondary: #0ea5e9;
+      --bg: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      color: var(--dark);
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: 72px;
+      padding-bottom: 64px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 20px;
+      flex: 1; /* push footer to bottom when mało treści */
+    }
+    .project-page { max-width: 1400px; }
+
+    nav {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      transform: translateZ(0);
+    }
+    /* Dark theme: header and footer with deep indigo */
+    .theme-dark nav { background: #1e1b4b; box-shadow: none; border-bottom: 1px solid #312e81; }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      letter-spacing: 0.3px;
+    }
+    .logo:hover { filter: brightness(1.08); }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--secondary);
+      font-weight: 500;
+      transition: all 0.3s ease;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+    .nav-links a.active { color: var(--primary); background: var(--primary-light); }
+    /* Dark theme: jaśniejsze podświetlenie i stały highlight dla powitania */
+    .theme-dark .nav-links a:hover { background: #0c4a6e; color: #e0f2fe; }
+    .theme-dark .nav-links a.active { background: #0c4a6e; color: #e0f2fe; }
+    .theme-dark .user-greeting { background: #0c4a6e; color: #e0f2fe; }
+    /* Dark theme: brighter hover/active on header links */
+    .theme-dark .nav-links a:hover { background: #0c4a6e; color: #e0f2fe; }
+    .theme-dark .nav-links a.active { background: #0c4a6e; color: #e0f2fe; }
+    .nav-links .signout { margin-left: -6px; }
+
+    .theme-toggle { display: none; }
+
+    .user-greeting {
+      color: var(--dark);
+      font-weight: 600;
+      background: var(--primary-light);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+    }
+
+    /* Dashboard Grid */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(360px, 1fr)); /* dwie kolumny na stronie głównej */
+      gap: 2rem;
+      margin: 3rem 0;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border: 1px solid var(--border);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover {
+      transform: none;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .card-icon {
+      width: 60px;
+      height: 60px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    .card h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--dark);
+    }
+
+    .card p {
+      color: #374151;
+      margin-bottom: 1.5rem;
+      flex-grow: 1;
+      line-height: 1.6;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      background: var(--primary);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+      width: auto;
+      min-width: 160px;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+      transform: none;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      border-left: 4px solid var(--primary);
+    }
+
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+    }
+
+    .stat-label {
+      color: var(--secondary);
+      font-size: 0.875rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+      color: var(--dark);
+    }
+
+    .form-control {
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+      width: 100%;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .task-form .form-group + .form-group { margin-top: 0.75rem; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); vertical-align: middle; }
+    .task-form .form-group input[type="checkbox"] { margin-right: 0.5rem; }
+    .card form ul { list-style: none; padding-left: 0; }
+    .card form li { margin: 0.25rem 0; }
+    .card form label { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      border-radius: 20px;
+      padding: 4rem 2rem;
+      margin: 2rem 0;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.05)" points="0,1000 1000,0 1000,1000"/></svg>');
+    }
+
+    .hero h1 {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      position: relative;
+    }
+
+    .hero p {
+      font-size: 1.25rem;
+      opacity: 0.9;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      position: relative;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .team-floating {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 9999;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 1rem;
+      max-width: 220px;
+      transition: all 0.3s ease;
+    }
+
+    .team-floating:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .team-title {
+      display: block;
+      margin-bottom: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    .team-member {
+      padding: 0.4rem;
+      background: var(--primary-light);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.825rem;
+      color: var(--primary-dark);
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      .nav-container {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .nav-links {
+        gap: 1rem;
+      }
+      
+      .hero h1 {
+        font-size: 2rem;
+      }
+      
+      .hero p {
+        font-size: 1rem;
+      }
+      
+      .hero-buttons {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .btn {
+        width: auto;
+        min-width: 160px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .team-floating {
+        display: none;
+      }
+      
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .main-content {
+      padding: 1rem 0;
+    }
+
+    .mobile-team {
+      display: none;
+      background: white;
+      padding: 2rem;
+      margin-top: 3rem;
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+    }
+
+    @media (max-width: 640px) {
+      .mobile-team {
+        display: block;
+      }
+    }
+
+    /* Jednolite karty zadań */
+.task-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .task-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      border-left: 4px solid var(--success);
+      height: 100%;
+    }
+
+    .uniform-height {
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+    }
+    .task-card form { display: flex; flex-direction: column; flex: 1; }
+    .task-card .actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: stretch; }
+    .task-card .actions .btn, .task-card .actions .btn-outline { width: 100%; min-height: 42px; }
+    .task-card h3 { min-height: 1.75rem; }
+    .task-card .item-meta { min-height: 2rem; }
+
+    /* Wspólne komponenty: nagłówki stron, listy, akcje */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0.75rem 0 0.5rem;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--dark);
+    }
+
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-item:last-child { border-bottom: none; }
+
+    .item-meta {
+      color: #4b5563;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      margin-left: 0.5rem;
+    }
+
+    .actions { display: flex; gap: 0.75rem; align-items: center; }
+    .actions > * { flex: 1 1 0; min-width: 0; }
+    /* Project detail layout (scoped) */
+    .project-view .list-item { align-items: flex-start; padding: 0.75rem 1rem; }
+    .project-view .list-item-main { flex: 1; }
+    .project-view .list-item-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    /* Tasks list: główna kolumna z tytułem, poniżej szczegóły (daty + etykiety) */
+    .tasks-list .list-item { align-items: flex-start; }
+    .tasks-list .list-item-main { flex: 1; }
+    .tasks-list .item-top { display: flex; justify-content: flex-end; align-items: center; }
+    .tasks-list .item-actions { display: inline-flex; gap: 0.75rem; }
+    .tasks-list .task-check { width: 18px; height: 18px; accent-color: var(--primary); }
+    .tasks-list .item-title { margin-top: 0.35rem; font-weight: 700; }
+    .tasks-list .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
+    .tasks-list .item-footer .dates { color: #4b5563; line-height: 1.4; }
+    .tasks-list .item-footer .status-right { text-align: right; }
+    .tasks-list .item-footer .status-right .badge { margin-left: 0.25rem; }
+    /* Project detail: footer layout like Tasks (dates left, badges right) */
+    .project-view .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
+    .project-view .item-footer .dates { color: #4b5563; line-height: 1.4; }
+    .project-view .item-footer .status-right { text-align: right; }
+    .project-view .item-footer .status-right .badge { margin-left: 0.25rem; }
+    .tasks-list .list-item-actions { gap: 0.5rem; }
+    /* Ensure equal widths in actions rows (e.g., Filter/Clear) */
+    .actions .btn,
+    .actions .btn-outline { width: 100%; min-height: 42px; }
+
+    /* Status icon for tasks */
+    .status-icon {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      background: white;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    .status-done-icon {
+      border-color: var(--success);
+      background: var(--success);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      background: white;
+      cursor: pointer;
+      min-width: 160px;
+    }
+
+    .btn-outline:hover { background: var(--primary-light); }
+    .add-task-btn { margin-right: 1.25rem; }
+
+    .btn-link { color: var(--primary); text-decoration: none; }
+    .btn-link:hover { text-decoration: underline; }
+    /* Danger button (e.g., Delete project) */
+    .btn-danger { display:inline-flex; align-items:center; justify-content:center; padding:0.75rem 1.5rem; border-radius:8px; font-weight:500; transition:all 0.3s ease; border:1px solid #ef4444; background:#ef4444; color:#fff; min-width: 180px; cursor:pointer; }
+    .btn-danger:hover { background:#dc2626; border-color:#dc2626; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: var(--light);
+      color: var(--secondary);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      margin-left: 0.5rem;
+    }
+    /* Task detail header: tighter spacing between labels and badges */
+    .task-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+    .task-detail-meta .badge { margin-left: 0.25rem; }
+    /* Wider detail card */
+    .detail-card-wide { padding: 1.25rem 1.5rem; }
+    /* Priority badge colors */
+    .priority-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .priority-med { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .priority-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .priority-urgent { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
+    /* Severity badge colors */
+    .badge-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .badge-medium { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .badge-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .badge-critical { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
+    /* Legend/status badges */
+    .badge-finished { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .badge-group { background: #e0f2fe; color: #0c4a6e; border-color: #bae6fd; }
+    .badge-private { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
+    .status-done { color: #16a34a; }
+    .status-pending { color: #e11d48; }
+
+    /* Sekcja akcji pod nagłówkami */
+    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: nowrap; }
+    .page-actions > * { min-width: 140px; }
+    .page-actions .btn, .page-actions .btn-outline { width: auto; min-height: 46px; }
+
+    /* Stopka */
+    .footer {
+      padding: 1rem 0;
+      background: rgba(255, 255, 255, 0.85);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--secondary);
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 900;
+    }
+    .theme-dark .footer { background: #1e1b4b; color: #e5e7eb; border-color: #312e81; }
+
+    /* Dark theme – wzmocniony kontrast komponentów */
+    .theme-dark .card,
+    .theme-dark .task-card,
+    .theme-dark .list,
+    .theme-dark .mobile-team,
+    .theme-dark .team-floating { background: #0f172a; border-color: #334155; }
+    .theme-dark .list-item { border-color: #334155; }
+    .theme-dark .page-title,
+    .theme-dark .card h3,
+    .theme-dark .card p,
+    .theme-dark .item-meta { color: var(--dark); }
+    /* Dark mode: dates (due/updated) should be white for readability */
+    .theme-dark .tasks-list .item-footer .dates,
+    .theme-dark .project-view .item-footer .dates { color: #ffffff; }
+    .theme-dark input,
+    .theme-dark select,
+    .theme-dark textarea,
+    .theme-dark .form-control { background: #0b1220; color: var(--dark); border-color: #334155; }
+    .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
+    .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
+    .theme-dark .filter-card label,
+    .theme-dark .filter-card input,
+    .theme-dark .filter-card select,
+    .theme-dark .filter-card option { color: #ffffff; }
+    .theme-dark .badge.priority-low { color: #10b981 !important; border-color: #10b981 !important; }
+    .theme-dark .badge.priority-med { color: #3b82f6 !important; border-color: #3b82f6 !important; }
+    .theme-dark .badge.priority-high { color: #f97316 !important; border-color: #f97316 !important; }
+    .theme-dark .badge.priority-urgent { color: #ef4444 !important; border-color: #ef4444 !important; }
+    .theme-dark .badge.badge-finished { color: #22c55e !important; border-color: #22c55e !important; }
+    .theme-dark .badge.badge-group { color: #0ea5e9 !important; border-color: #0ea5e9 !important; }
+    .theme-dark .badge.badge-private { color: #ef4444 !important; border-color: #ef4444 !important; }
+    .theme-dark .priority-low { color: #10b981; border-color: #10b981; }
+    .theme-dark .priority-med { color: #3b82f6; border-color: #3b82f6; }
+    .theme-dark .priority-high { color: #f97316; border-color: #f97316; }
+    .theme-dark .priority-urgent { color: #ef4444; border-color: #ef4444; }
+    .theme-dark .badge-finished { color: #22c55e; border-color: #22c55e; }
+    .theme-dark .badge-group { color: #0ea5e9; border-color: #0ea5e9; }
+    .theme-dark .badge-private { color: #ef4444; border-color: #ef4444; }
+    /* Priority section colors (visible headers and accent border) */
+    .section-urgent { border-left: 4px solid #ef4444; }
+    .section-high { border-left: 4px solid #f97316; }
+    .section-medium { border-left: 4px solid #3b82f6; }
+    .section-low { border-left: 4px solid #10b981; }
+    .section-urgent .list-header h3 { color: #ef4444; }
+    .section-high .list-header h3 { color: #f97316; }
+    .section-medium .list-header h3 { color: #3b82f6; }
+    .section-low .list-header h3 { color: #10b981; }
+    /* Priority grid layout (responsive minmax widths) */
+    .priority-grid { display: grid; grid-template-columns: repeat(2, minmax(420px, 1fr)); gap: 0.75rem; justify-content: center; }
+    /* Project detail grid inherits Tasks grid widths (no override) */
+    /* Place task cards lower, separated from header panel */
+    .tasks-section { margin-top: 1.5rem; }
+    /* Projects page width alignment */
+    .project-page { max-width: 1600px; margin: 0 auto; }
+    /* Footer container width alignment */
+    .footer .container { max-width: 1600px; margin: 0 auto; }
+    /* Back button smaller */
+    .btn-back { min-width: 120px; }
+    /* Tasks page: wider cards to fit dates and badges comfortably */
+    .tasks-priority-grid { grid-template-columns: repeat(2, minmax(640px, 1fr)); }
+    @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
+    @media (min-width: 1600px) { .priority-grid { grid-template-columns: repeat(4, minmax(360px, 1fr)); } }
+    /* Compact padding inside priority cards and list items */
+    .priority-grid .card { padding: 0.75rem; }
+    .priority-grid .list-item { padding: 0.6rem 0.7rem; }
+    @media (max-width: 640px) { .priority-grid { grid-template-columns: 1fr; } }
+    /* Filter actions aligned to the right */
+    .filter-actions { display: grid; grid-template-columns: auto auto; gap: 0.5rem; justify-content: end; }
+    .projects-filters { margin-top: 0.6rem; margin-bottom: 0.6rem; }
+    .tasks-filters { margin-top: 0.2rem; }
+    .filter-actions .btn,
+    .filter-actions .btn-outline { width: auto; min-width: 140px; min-height: 46px; }
+    .filter-actions a.btn-outline { font-size: 1.08rem; }
+    /* Delikatna "oś"/separator pod nagłówkiem sekcji */
+    .section-axis { height: 1px; background: var(--border); margin: 0.5rem 0 1rem; }
+    /* Odstęp przed sekcją komentarzy w widoku projektu */
+    .project-view .comments-section { margin-top: 1.0rem; padding: 0.75rem 1rem; }
+    /* Wider single-form cards (New project / New task) */
+    .form-card-wide { max-width: 760px; margin: 0 auto; padding-top: 0.5rem; }
+    /* spacing reset */
+    .form-card-wide .form-grid { margin: 0.25rem 0; gap: 1rem; }
+    .form-card-wide .actions { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; }
+    .form-card-wide .actions .btn { width: 100%; min-height: 42px; }
+    .form-card-wide .actions .btn-cancel { width: auto; min-width: 140px; }
+    .filter-actions > * { width: 100%; }
+    .filters-inline .filter-actions { margin-left: auto; }
+    .filters-inline .filter-actions > * { width: auto; }
+    .page-header .btn, .page-header .btn-outline { min-width: 140px; }
+    /* Inline row: Keys + actions on one line */
+    .filters-inline { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
+    .tasks-filters { margin-top: 0.05rem; }
+    .filters-inline .keys { display: flex; gap: 0.75rem; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+    .filters-inline .keys.keys-wide { gap: 1rem; }
+    .filters-inline .keys .key-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .filters-inline .keys strong { margin-right: 0.25rem; }
+    /* Projects: place filter fields side-by-side (wider cells) */
+    .filters-row { display: grid; grid-template-columns: repeat(4, minmax(300px, 1fr)); align-items: end; gap: 1rem; }
+    @media (max-width: 900px) { .filters-row { grid-template-columns: repeat(2, minmax(300px, 1fr)); } }
+    @media (max-width: 540px) { .filters-row { grid-template-columns: 1fr; } }
+    /* Checkbox rows inline */
+    .checkbox-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.75rem; }
+    .checkbox-row label { margin: 0; }
+    /* Two-column layout for assignees checkboxes */
+    #id_assignees { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    #id_assignees li { list-style: none; }
+    /* Two-column layout for members checkboxes (projects) */
+    #id_members { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    #id_members li { list-style: none; }
+    /* Description textareas: disable manual resize */
+    #id_description { resize: none; }
+    /* Compact cards for filters and project lists */
+    .filter-card { padding: 0.3rem 0.6rem; border-width: 0.5px; }
+    .filter-card .form-grid { margin: 0.25rem 0; gap: 0.75rem; }
+    /* Place keys and buttons on their own full-width row under inputs */
+    .filter-card .form-grid .filters-inline { grid-column: 1 / -1; }
+    .tasks-filter-card .filters-inline { margin-top: 0 !important; padding-right: 0.75rem; }
+    .tasks-filter-card .form-grid .priority-field { margin-right: 0.6rem; }
+    .tasks-filter-card .form-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .compact-card { padding: 0.75rem 1rem; }
+    .projects-card { max-width: 1400px; margin: 0 auto; width: 100%; display: block; }
+    /* Make filter cards consistent width across pages */
+    .tasks .filter-card,
+    .project-page .filter-card,
+    .project-view .filter-card { width: 100%; }
+    .projects-card .list { width: 100%; }
+    .projects-card .list-item { display: grid; grid-template-columns: 2.2fr 220px auto; align-items: center; gap: 1.25rem; }
+    .projects-card .list-item-main strong a { display: inline-block; }
+    .projects-card .list-badges { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; justify-content: flex-start; align-items: center; width: 220px; }
+    .projects-card .list-badges > div { display: flex; align-items: center; justify-content: flex-start; }
+    .projects-card .list-item-actions { display: inline-flex; gap: 1.75rem; justify-content: flex-end; align-items: center; }
+    /* Tasks list: actions spacing */
+    .tasks-list .item-actions { display: inline-flex; gap: 1.75rem; align-items: center; }
+    /* Przyciski w filtrach: trochę mniej paddingu (spójnie dla Filter i Clear) */
+    .filter-actions button[type="submit"] { font-size: 1.08rem; padding: 0.75rem 1.15rem; }
+    .filter-actions a.btn-outline { font-size: 1.02rem; padding: 0.75rem 1.15rem; }
+    /* Clear link: mniejszy padding góra/dół */
+    .filter-actions a.btn-clear-link { padding: 0.5rem 1.0rem; }
+    /* Page header: title left, actions right */
+    .page-header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; padding: 0 0.5rem; }
+    .page-header .page-title { margin-bottom: 0; }
+    .page-header .page-actions { justify-content: flex-end; }
+    /* Clickable titles without underline + hover color */
+    .projects-card .list-item-main a,
+    .tasks-list .item-title a { text-decoration: none; color: inherit; }
+    .projects-card .list-item-main a:hover,
+    .tasks-list .item-title a:hover { color: var(--primary); }
+    @media (max-width: 900px) {
+      .projects-card .list-item { grid-template-columns: 1fr; }
+      .projects-card .list-badges, .projects-card .list-item-actions { justify-content: flex-start; text-align: left; }
+    }
+    /* Unify font color in filter cards */
+    .filter-card .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0.25rem 0; gap: 0.75rem; }
+    .tasks-filter-card { padding-right: 0; max-width: 1200px; margin: 0 auto; }
+    .tasks-page-header { max-width: 1200px; margin: 0 auto; padding: 0; margin-bottom: 0.6rem; }
+    .tasks-page-header .add-task-btn { margin-right: 0; }
+    .filter-card label,
+    .filter-card input,
+    .filter-card select,
+    .filter-card option { color: #4b5563; }
+    /* Comments form: buttons should not stretch full width */
+    .comments-actions .btn, .comments-actions .btn-outline { width: auto; font-size: 1.08rem; }
+    .comments-actions { display: flex; gap: 0.5rem; }
+    /* Comments textarea: disable manual resize */
+    .comments-section textarea,
+    .detail-card-wide textarea[name="content"] { resize: none; }
+    .btn-clear { background: white; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-clear:hover { background: var(--primary-light); }
+    
+    .btn-cancel { padding: 0.6rem 0.8rem; min-width: 120px; }
+    
+    .btn-yes { font-size: 1.15rem; }
+    
+    .settings-page .task-card .actions .btn-outline[name="clear"],
+    .settings-page .task-card .actions .btn-outline[name="clear_theme"] { font-size: 1.08rem; }
+    
+    .btn-outline.btn-save { padding: 0.75rem 0.5rem; font-size: 1.08rem; }
+    
+    .projects-card .list-item { min-height: 56px; }
+    .projects-card .list-item > div { width: 100%; }
+    .projects-card .list-item a { display: block; width: 100%; padding: 0.25rem 0; }
+    
+    .filter-card label,
+    .filter-card input,
+    .filter-card select { color: #4b5563; }
+    
+    .search-input { background: url('data:image/svg+xml;utf8,\
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%234f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
+        <circle cx="11" cy="11" r="8"/>\
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>\
+      </svg>') no-repeat 12px center; padding-left: 40px; background-size: 18px; }
+    /* Widen and center the top filter card to match severity grid width */
+    /* (reverted) filter-card width removed */
+    /* (remove actions-right; we use filter-actions for equal widths) */
+    /* Dark theme readability tweaks */
+    .theme-dark .page-title,
+    .theme-dark .card h3,
+    .theme-dark .card p,
+    .theme-dark .item-meta { color: var(--dark); }
+    .theme-dark input,
+    .theme-dark select,
+    .theme-dark textarea,
+    .theme-dark .form-control { background: #0b1220; color: var(--dark); border-color: #334155; }
+    .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
+    .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
   </style>
 </head>
-<body>
-  <nav class="wrap">
- {% if user.is_authenticated %}
-  Witaj, {{ user.username }} |
-  <a href="{% url 'tasks:list' %}">Zadania</a> |
-  <a href="{% url 'tasks:project_list' %}">Projekty</a> |
-  <a href="{% url 'logout' %}">Wyloguj</a>
- {% else %}
-  <a href="{% url 'login' %}">Logowanie</a> |
-  <a href="{% url 'signup' %}">Rejestracja</a>
- {% endif %}
+<body class="theme-{{ request.session.theme|default:'light' }}" {% if request.session.bg_color %}style="--bg: {{ request.session.bg_color }}"{% endif %}>
+  <nav>
+    <div class="container nav-container">
+      <a href="{% url 'tasks:list' %}" class="logo">ListToDo</a>
+      <div class="nav-links">
+        {% with name=request.resolver_match.url_name %}
+          {% if user.is_authenticated %}
+            <a href="{% url 'settings' %}" class="user-greeting">Hello, {{ user.username }}</a>
+            <a href="{% url 'tasks:list' %}?view=content" class="{% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
+            <a href="{% url 'tasks:project_list' %}?view=content" class="{% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
+            <a href="{% url 'logout' %}" class="signout">Sign out</a>
+          {% else %}
+            <a href="{% url 'login' %}">Login</a>
+            <a href="{% url 'signup' %}">Sign up</a>
+          {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+  </nav>
 
-</nav>
+  <div class="container {% with name=request.resolver_match.url_name %}{% if name == 'project_list' %}project-page{% endif %}{% endwith %}">
+    {% with name=request.resolver_match.url_name %}
+      {% if name == 'list' or name == 'project_list' %}
+        {% if not request.GET.view %}
+        <div class="hero">
+          <h1>ListToDo</h1>
+          <p>Modern app for managing tasks and projects</p>
+        </div>
+        {% endif %}
+      {% endif %}
+    {% endwith %}
 
-  <hr>
+    {% with name=request.resolver_match.url_name %}
+      {% if name == 'list' or name == 'project_list' %}
+        {% if not request.GET.view %}
+        <div class="dashboard">
+          <div class="card">
+            <div class="card-icon">📋</div>
+            <h3>Manage tasks</h3>
+            <p>Create, edit and organize your tasks in one place</p>
+            <a href="{% url 'tasks:list' %}?view=content" class="btn">Go to tasks</a>
+          </div>
+          
+            <div class="card">
+            <div class="card-icon">📁</div>
+            <h3>Manage projects</h3>
+            <p>Group tasks into projects for better organization</p>
+            <a href="{% url 'tasks:project_list' %}?view=content" class="btn">Go to projects</a>
+          </div>
+        </div>
+        {% endif %}
+      {% endif %}
+    {% endwith %}
 
-  <div class="hero">
-    <img src="{% static 'img/hero.jpg' %}" alt="Baner aplikacji">
-    <h1 class="wrap">ListToDO- aplikacja do organizowania zadań</h1>
+    <div class="main-content">
+      {% with name=request.resolver_match.url_name %}
+        {% if not name == 'list' and not name == 'project_list' or request.GET.view %}
+          {% block content %}{% endblock %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="mobile-team">
+      <div class="team-title">APSI Project Team 4</div>
+      <div class="team-grid">
+        <div class="team-member">Jan Konarski</div>
+        <div class="team-member">Adrian Bereda</div>
+        <div class="team-member">Oskar Skurzyński</div>
+        <div class="team-member">Viktoriia Kyryk</div>
+        <div class="team-member">Wiktoria Stachera</div>
+      </div>
+    </div>
   </div>
 
-  <div class="wrap">
-    {% block content %}{% endblock %}
+  <div class="team-floating">
+    <span class="team-title">APSI Project Team 4</span>
+    <div class="team-grid">
+      <div class="team-member">Jan Konarski</div>
+      <div class="team-member">Adrian Bereda</div>
+      <div class="team-member">Oskar Skurzyński</div>
+      <div class="team-member">Viktoriia Kyryk</div>
+      <div class="team-member">Wiktoria Stachera</div>
+    </div>
   </div>
 
-  <!-- Zespół 4 -->
-  <div class="team">
-    <b>Projekt Apsi Zespół 4</b>
-    <ul>
-      <li>Jan Konarski</li>
-      <li>Adrian Bereda</li>
-      <li>Oskar Skurzyński</li>
-      <li>Viktoriia Kyryk</li>
-      <li>Wiktoria Stachera</li>
-    </ul>
-  </div>
+  <footer class="footer">
+    <div class="container">
+      <span>© {% now "Y" %} ListToDo</span>
+    </div>
+  </footer>
 </body>
 </html>

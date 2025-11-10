@@ -2,11 +2,11 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
-from django.db.models import Q
+from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
 from django.http import HttpResponseForbidden
 
-from .models import Task, Project
-from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm
+from .models import Task, Project, TaskComment, ProjectComment
+from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
 
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
@@ -19,9 +19,80 @@ def task_list(request):
             Q(project__members=request.user)
         )
         .distinct()
-        .order_by("done", "-priority", "due_at")
     )
-    return render(request, "tasks/list.html", {"tasks": qs})
+
+    # Domyślne sortowanie: termin rosnąco, pozycje bez daty na końcu
+    qs = qs.annotate(
+        has_due=Case(When(due_at__isnull=True, then=1), default=0, output_field=IntegerField())
+    ).order_by("has_due", "due_at")
+
+    # Filtry GET: component, sprint, severity
+    component = request.GET.get("component", "").strip()
+    sprint = request.GET.get("sprint", "").strip()
+    severity = request.GET.get("severity", "").strip()  # legacy, no longer used in UI
+    query = request.GET.get("q", "").strip()
+    priority = request.GET.get("priority", "").strip()
+    finished_flag = request.GET.get("finished", "").strip()
+    group_flag = request.GET.get("group", "").strip()
+    private_flag = request.GET.get("private", "").strip()
+
+    if component:
+        qs = qs.filter(component__iexact=component)
+    if sprint and sprint.isdigit():
+        qs = qs.filter(sprint=int(sprint))
+    if severity:
+        qs = qs.filter(severity__iexact=severity)
+    if query:
+        qs = qs.filter(title__icontains=query)
+    if priority and priority.isdigit():
+        val = int(priority)
+        if val in (1, 2, 3, 4):
+            qs = qs.filter(priority=val)
+    if finished_flag == "1":
+        qs = qs.filter(done=True)
+    if group_flag == "1":
+        qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
+    if private_flag == "1":
+        qs = qs.filter(project__isnull=True).filter(assignees__isnull=True)
+
+    # Lista komponentów do wyboru (distinct z obecnych zadań użytkownika)
+    components = (
+        Task.objects.filter(
+            Q(user=request.user) |
+            Q(assignees=request.user) |
+            Q(project__members=request.user)
+        )
+        .exclude(component="")
+        .values_list("component", flat=True)
+        .distinct()
+        .order_by("component")
+    )
+
+    priorities_choices = [
+        ("", "— all —"),
+        ("1", "Low"),
+        ("2", "Medium"),
+        ("3", "High"),
+        ("4", "Urgent"),
+    ]
+
+    return render(
+        request,
+        "tasks/list.html",
+        {
+            "tasks": qs,
+            # Sekcje w ustalonej kolejności: Urgent, High, Medium, Low
+            "priority_sections": [
+                ("Urgent", qs.filter(priority=4)),
+                ("High", qs.filter(priority=3)),
+                ("Medium", qs.filter(priority=2)),
+                ("Low", qs.filter(priority=1)),
+            ],
+            "filters": {"component": component, "sprint": sprint, "priority": priority, "q": query, "finished": finished_flag, "group": group_flag, "private": private_flag},
+            "components": components,
+            "priorities": priorities_choices,
+        },
+    )
 
 
 # ===== ZADANIA WŁASNE (bez projektu) =====
@@ -38,11 +109,15 @@ def task_create(request):
             t.project = None           # to jest zadanie prywatne
             t.save()
             form.save_m2m()            # zapis M2M (assignees gdy share_with_others=on)
-            return redirect("tasks:list")
+            # Po dodaniu pokaż listę zadań (widok treści)
+            from django.urls import reverse
+            return redirect(f"{reverse('tasks:list')}?view=content")
     else:
         form = PersonalTaskForm(request_user=request.user)
 
-    return render(request, "tasks/form.html", {"form": form, "title": "Add personal task"})
+    from django.urls import reverse
+    cancel_url = f"{reverse('tasks:list')}?view=content"
+    return render(request, "tasks/form.html", {"form": form, "title": "Add a task", "cancel_url": cancel_url})
 
 
 
@@ -80,11 +155,40 @@ def task_update(request, pk):
             obj.project = t.project
             obj.save()
             form.save_m2m()
-            return redirect("tasks:list")
+            # Po edycji wróć do listy zadań (widok treści)
+            from django.urls import reverse
+            return redirect(f"{reverse('tasks:list')}?view=content")
     else:
         form = FormClass(instance=t, **form_kwargs)
 
-    return render(request, "tasks/form.html", {"form": form, "title": "Edit task"})
+    from django.urls import reverse
+    cancel_url = reverse("tasks:project_detail", args=[t.project.pk]) if t.project else f"{reverse('tasks:list')}?view=content"
+    return render(request, "tasks/form.html", {"form": form, "title": "Edit task", "cancel_url": cancel_url})
+
+# --- DETAIL (podgląd zadania, np. do komentarzy) ---
+@login_required
+def task_detail(request, pk):
+    t = get_object_or_404(Task, pk=pk)
+    hide = request.GET.get("hide_comments")
+
+    allowed = (
+        t.user_id == request.user.id
+        or t.assignees.filter(id=request.user.id).exists()
+        or (t.project and t.project.members.filter(id=request.user.id).exists())
+    )
+    if not allowed:
+        return redirect("tasks:list")
+
+    if request.method == "POST":
+        form = TaskCommentForm(request.POST)
+        if form.is_valid():
+            TaskComment.objects.create(task=t, author=request.user, content=form.cleaned_data["content"])
+            return redirect("tasks:detail", pk=t.pk)
+    else:
+        form = TaskCommentForm()
+
+    comments = t.comments.select_related("author").order_by("-created_at")
+    return render(request, "tasks/detail.html", {"task": t, "title": "Task details", "comment_form": form, "comments": comments, "hide_comments": hide})
 
 
 
@@ -104,7 +208,8 @@ def task_delete(request, pk):
 
     if request.method == "POST":
         t.delete()
-        return redirect("tasks:list")
+        from django.urls import reverse
+        return redirect(f"{reverse('tasks:list')}?view=content")
 
     return render(request, "tasks/confirm_delete.html", {"task": t})
 
@@ -113,22 +218,75 @@ def task_delete(request, pk):
 @never_cache
 @login_required
 def project_list(request):
-    projects = (
+    q = request.GET.get("q", "").strip()
+    finished_flag = request.GET.get("finished", "").strip()
+    group_flag = request.GET.get("group", "").strip()
+    private_flag = request.GET.get("private", "").strip()
+
+    projects_qs = (
         Project.objects.filter(members=request.user)
         | Project.objects.filter(created_by=request.user)
-    ).distinct().order_by("-created_at")
+    ).annotate(
+        last_task_update=Max("tasks__updated_at"),
+        member_count=Count("members", distinct=True),
+        task_count=Count("tasks", distinct=True),
+        open_count=Sum(Case(When(tasks__done=False, then=1), default=0, output_field=IntegerField())),
+    ).distinct()
 
-    shared_tasks = (
-        Task.objects.filter(Q(assignees=request.user) | Q(project__members=request.user))
-        .select_related("project", "user")
-        .prefetch_related("assignees")
-        .order_by("done", "-priority", "due_at")
+    if q:
+        projects_qs = projects_qs.filter(name__icontains=q)
+    if finished_flag == "1":
+        projects_qs = projects_qs.filter(open_count=0, task_count__gt=0)
+    if group_flag == "1":
+        projects_qs = projects_qs.filter(member_count__gt=1)
+    if private_flag == "1":
+        projects_qs = projects_qs.filter(member_count__lte=1)
+
+    # Order by priority: Urgent (4) -> High (3) -> Medium (2) -> Low (1)
+    # Optional filtering by project priority via 'severity' GET (low/medium/high/urgent)
+    severity = request.GET.get("severity", "").strip()
+    priority_map = {"low": 1, "medium": 2, "high": 3, "urgent": 4}
+    if severity in priority_map:
+        projects_qs = projects_qs.filter(priority=priority_map[severity])
+
+    projects = projects_qs.order_by("-priority", "-created_at")
+    # components/severities for filter selects
+    components = (
+        Task.objects.filter(
+            Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
+        )
+        .exclude(component="")
+        .values_list("component", flat=True)
+        .distinct()
+        .order_by("component")
     )
+    severities = [
+        ("", "— all —"),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("urgent", "Urgent"),
+    ]
+
+    # Shared tasks no longer displayed here
 
     return render(
         request,
         "tasks/project_list.html",
-        {"projects": projects, "shared_tasks": shared_tasks},
+        {
+            "projects": projects,
+            "filters": {
+                "q": q,
+                "finished": finished_flag,
+                "group": group_flag,
+                "private": private_flag,
+                "component": request.GET.get("component", ""),
+                "sprint": request.GET.get("sprint", ""),
+                "severity": request.GET.get("severity", ""),
+            },
+            "components": components,
+            "severities": severities,
+        },
     )
 
 
@@ -141,33 +299,25 @@ def project_create(request):
             p.created_by = request.user
             p.save()
             p.members.add(request.user)  # autor od razu członek
+
+            # Optional: create initial task in this project
+            task_form = ProjectTaskForm(request.POST, project=p)
+            initial_title = request.POST.get("title", "").strip()
+            if initial_title:
+                if task_form.is_valid():
+                    t = task_form.save(commit=False)
+                    t.user = request.user
+                    t.project = p
+                    t.save()
+                    task_form.save_m2m()
             return redirect("tasks:project_detail", pk=p.pk)
     else:
         form = ProjectForm()
-    return render(request, "tasks/project_form.html", {"form": form, "title": "New project"})
+        task_form = ProjectTaskForm()
+    return render(request, "tasks/project_form.html", {"form": form, "task_form": task_form, "title": "New project"})
 
 
-# --- PROJECT DETAIL (inicjalizacja formularza członków – bez request_user) ---
-@never_cache
-@login_required
-def project_detail(request, pk):
-    p = get_object_or_404(Project, pk=pk)
-    if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
-        return redirect("tasks:project_list")
-
-    tasks = p.tasks.all().order_by("done", "-priority", "due_at")
-
-    if request.method == "POST":
-        members_form = ProjectMembersForm(request.POST, project=p)  # ← uproszczone
-        if members_form.is_valid():
-            for u in members_form.cleaned_data["members"]:
-                p.members.add(u)
-            return redirect("tasks:project_detail", pk=p.pk)
-    else:
-        members_form = ProjectMembersForm(project=p)                # ← uproszczone
-
-    return render(request, "tasks/project_detail.html",
-                  {"project": p, "tasks": tasks, "members_form": members_form})
+# --- PROJECT DETAIL: handled below with comments and members ---
 
 
 
@@ -185,12 +335,17 @@ def project_task_create(request, pk):
             t.user = request.user          # autor zadania
             t.project = p                   # przypięcie do projektu
             t.save()
-            form.save_m2m()                 # zapis assignees
+            if form.cleaned_state_allows_assignees():
+                form.save_m2m()                 # zapis assignees
+            else:
+                t.assignees.set([])
             return redirect("tasks:project_detail", pk=p.pk)
     else:
         form = ProjectTaskForm(project=p)
 
-    return render(request, "tasks/form.html", {"form": form, "title": f"New task in: {p.name}"})
+    from django.urls import reverse
+    cancel_url = reverse("tasks:project_detail", args=[p.pk])
+    return render(request, "tasks/form.html", {"form": form, "title": f"New task in: {p.name}", "cancel_url": cancel_url})
 
 
 @login_required
@@ -210,6 +365,86 @@ def project_update(request, pk):
 
 
 @login_required
+def project_detail(request, pk):
+    p = get_object_or_404(Project, pk=pk)
+    # access: members or author
+    if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
+        return redirect("tasks:project_list")
+
+    # tasks in this project (with filters like in Tasks page)
+    tasks = p.tasks.select_related("user").prefetch_related("assignees").order_by("done", "due_at")
+    component = request.GET.get("component", "").strip()
+    sprint = request.GET.get("sprint", "").strip()
+    severity = request.GET.get("severity", "").strip()
+    query = request.GET.get("q", "").strip()
+    if component:
+        tasks = tasks.filter(component__iexact=component)
+    if sprint and sprint.isdigit():
+        tasks = tasks.filter(sprint=int(sprint))
+    if severity:
+        tasks = tasks.filter(severity__iexact=severity)
+    if query:
+        tasks = tasks.filter(title__icontains=query)
+    priority_sections_project = [
+        ("Urgent", tasks.filter(priority=4)),
+        ("High", tasks.filter(priority=3)),
+        ("Medium", tasks.filter(priority=2)),
+        ("Low", tasks.filter(priority=1)),
+    ]
+
+    # handle POSTs: add members OR add comment
+    if request.method == "POST":
+        if request.POST.get("_type") == "project_comment":
+            cform = ProjectCommentForm(request.POST)
+            if cform.is_valid():
+                ProjectComment.objects.create(project=p, author=request.user, content=cform.cleaned_data["content"])
+                from django.urls import reverse
+                return redirect(f"{reverse('tasks:project_detail', args=[p.pk])}?section=comments")
+            members_form = ProjectMembersForm(project=p)
+        else:
+            members_form = ProjectMembersForm(request.POST, project=p)
+            if members_form.is_valid():
+                for u in members_form.cleaned_data["members"]:
+                    p.members.add(u)
+                return redirect("tasks:project_detail", pk=p.pk)
+            cform = ProjectCommentForm()
+    else:
+        members_form = ProjectMembersForm(project=p)
+        cform = ProjectCommentForm()
+
+    comments = p.comments.select_related("author").order_by("-created_at")
+    # helpers for filters in template
+    components = (
+        p.tasks.exclude(component="").values_list("component", flat=True).distinct().order_by("component")
+    )
+    severities = [
+        ("", "— all —"),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("critical", "Critical"),
+    ]
+    section = request.GET.get("section", "")
+
+    return render(
+        request,
+        "tasks/project_detail.html",
+        {
+            "project": p,
+            "tasks": tasks,
+            "priority_sections": priority_sections_project,
+            "members_form": members_form,
+            "comment_form": cform,
+            "comments": comments,
+            "section": section,
+            "components": components,
+            "severities": severities,
+            "filters": {"component": component, "sprint": sprint, "severity": severity, "q": query},
+        },
+    )
+
+
+@login_required
 def project_delete(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
@@ -217,6 +452,7 @@ def project_delete(request, pk):
 
     if request.method == "POST":
         p.delete()
-        return redirect("tasks:project_list")
+        from django.urls import reverse
+        return redirect(f"{reverse('tasks:project_list')}?view=content")
 
     return render(request, "tasks/project_confirm_delete.html", {"project": p})

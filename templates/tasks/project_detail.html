@@ -1,64 +1,129 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load tz %}
 {% block content %}
-  <h2>Projekt: {{ project.name }}</h2>
-
-  <p>
-    <a href="{% url 'tasks:project_task_create' project.pk %}">+ Dodaj zadanie w projekcie</a>
-    |
-    <a href="{% url 'tasks:project_update' project.pk %}">✏️ Edytuj projekt</a>
-    {% if user.id == project.created_by_id %}
-      |
-      <form action="{% url 'tasks:project_delete' project.pk %}" method="post" style="display:inline">
-        {% csrf_token %}
-        <button type="submit" onclick="return confirm('Usunąć ten projekt?')">🗑️ Usuń projekt</button>
-      </form>
-    {% endif %}
-  </p>
-
-  <h3>Członkowie</h3>
-  <ul>
-    {% for m in project.members.all %}
-      <li>{{ m.username }}</li>
-    {% empty %}
-      <li>Brak członków.</li>
-    {% endfor %}
-  </ul>
-
-  <hr>
-
-  <h3>Zadania w projekcie</h3>
-  <ul>
-    {% for t in tasks %}
-      <li>
-        {% if t.done %}✅{% else %}⬜{% endif %}
-        <strong>{{ t.title }}</strong>
-        {% if t.due_at %} — termin: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
-        — priorytet: {{ t.get_priority_display }}
-        — autor: {{ t.user.username }}
-        {% if t.assignees.all %}
-          — przypisani:
-          {% for u in t.assignees.all %}
-            {{ u.username }}{% if not forloop.last %}, {% endif %}
-          {% endfor %}
+  <div class="project-view">
+  <div class="page-header">
+    <h2 class="page-title">Project: {{ project.name }}</h2>
+    <div class="page-actions">
+      {% if section == 'comments' %}
+        <a class="btn-outline" href="{% url 'tasks:project_detail' project.pk %}">Show task</a>
+      {% else %}
+        <a class="btn-outline" href="{% url 'tasks:project_detail' project.pk %}?section=comments">Comments</a>
+        <a class="btn" href="{% url 'tasks:project_task_create' project.pk %}">Add task</a>
+        <a class="btn-outline" href="{% url 'tasks:project_update' project.pk %}">Edit project</a>
+        {% if user.id == project.created_by_id %}
+          <a class="btn-outline" href="{% url 'tasks:project_delete' project.pk %}">Delete project</a>
         {% endif %}
-        [ <a href="{% url 'tasks:update' t.pk %}">edytuj</a> |
-          <a href="{% url 'tasks:delete' t.pk %}">usuń</a> ]
-      </li>
-    {% empty %}
-      <li>Brak zadań w tym projekcie.</li>
+      {% endif %}
+    </div>
+    {# meta przeniesione poniżej, w miejsce filtrów #}
+  </div>
+
+  {# Members section removed from project view #}
+
+  {% if section == 'comments' %}
+  <!-- Comments -->
+  <div class="card comments-section">
+    <h3 style="margin-top:0.25rem;">Comments</h3>
+    <div class="list" style="margin-top:0.5rem;">
+      {% for c in comments %}
+        <div class="list-item">
+          <div class="list-item-main">
+            <strong>{{ c.author.username }}</strong>
+            {% timezone "Europe/Warsaw" %}<span class="item-meta">{{ c.created_at|date:"d-m, H:i" }}</span>{% endtimezone %}
+            <p style="margin-top:0.25rem;">{{ c.content }}</p>
+          </div>
+        </div>
+      {% empty %}
+        <div class="list-item"><div class="list-item-main">No comments yet.</div></div>
+      {% endfor %}
+    </div>
+    <form method="post" style="margin-top:1rem;">
+      {% csrf_token %}
+      <input type="hidden" name="_type" value="project_comment" />
+      {{ comment_form.content.label_tag }}
+      {{ comment_form.content }}
+      <div class="actions" style="margin-top:0.75rem;">
+        <button class="btn-outline" type="submit">Add comment</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if section != 'comments' %}
+  <div class="tasks-section">
+      <div class="card compact-card" style="margin-bottom: 0.5rem;">
+        <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 0.75rem; align-items:flex-start;">
+          <div>
+            <h3>Description</h3>
+            {% if project.description %}
+              <p style="margin-top:0.25rem;">{{ project.description }}</p>
+            {% else %}
+              <p class="item-meta" style="margin-top:0.25rem;">No description yet.</p>
+            {% endif %}
+          </div>
+          <div class="item-footer" style="margin-top:0;">
+            <div class="dates">
+              {% timezone "Europe/Warsaw" %}
+              Due: {% if project.due_at %}{{ project.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}<br/>
+              Created: {{ project.created_at|date:"d-m, H:i" }}
+              {% endtimezone %}
+            </div>
+            <div class="status-right">
+              {% if project.done %}<span class="badge badge-finished">Finished</span>{% endif %}
+              {% if project.members.count > 1 %}
+                <span class="badge badge-group">Group</span>
+              {% else %}
+                <span class="badge badge-private">Private</span>
+              {% endif %}
+              {% if project.priority == 1 %}<span class="badge priority-low">Low</span>{% elif project.priority == 2 %}<span class="badge priority-med">Medium</span>{% elif project.priority == 3 %}<span class="badge priority-high">High</span>{% elif project.priority == 4 %}<span class="badge priority-urgent">Urgent</span>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="priority-grid tasks-priority-grid" style="margin-top:1rem;">
+    {% for label, group in priority_sections %}
+      <div class="card {% if label == 'Urgent' %}section-urgent{% elif label == 'High' %}section-high{% elif label == 'Medium' %}section-medium{% else %}section-low{% endif %}">
+        <div class="list-header"><h3>{{ label }}</h3></div>
+        <div class="section-axis"></div>
+        <ul class="list tasks-list">
+          {% for t in group %}
+          <li class="list-item">
+            <div class="list-item-main">
+              <div class="item-top">
+                <div class="item-actions">
+                  <a class="btn-link" href="{% url 'tasks:update' t.pk %}">Edit</a>
+                  <a class="btn-link" href="{% url 'tasks:delete' t.pk %}">Delete</a>
+                </div>
+              </div>
+              <div class="item-title"><a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a></div>
+              <div class="item-footer">
+                <div class="dates">
+                  {% timezone "Europe/Warsaw" %}
+                  due: {% if t.due_at %}{{ t.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}<br/>
+                  updated: {% if t.updated_at %}{{ t.updated_at|date:"d-m, H:i" }}{% else %}—{% endif %}
+                  {% endtimezone %}
+                </div>
+                <div class="status-right">
+                  {% if t.done %}<span class="badge badge-finished">Finished</span>{% endif %}
+                  {% if not t.project and not t.assignees.all %}
+                    <span class="badge badge-private">Private</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </li>
+          {% empty %}
+            <li class="list-item"><span class="muted">No tasks.</span></li>
+          {% endfor %}
+        </ul>
+      </div>
     {% endfor %}
-  </ul>
+    </div>
+  </div>
+  {% endif %}
 
-  <hr>
+  {# Add members removed from project view #}
 
-  <h3>Dodaj członków</h3>
-  <form method="post">
-    {% csrf_token %}
-    {{ members_form.as_p }}
-    <button type="submit">Dodaj</button>
-  </form>
-
-  <p style="margin-top:16px">
-    <a href="{% url 'tasks:project_list' %}">← Powrót do projektów</a>
-  </p>
+  {# Back button removed per request #}
+  </div>
 {% endblock %}

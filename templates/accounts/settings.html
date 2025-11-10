@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="settings-page">
+<div class="page-header">
+  <h2 class="page-title">Account Settings</h2>
+</div>
+
+<div class="task-grid">
+  <div class="task-card uniform-height">
+    <h3>Change background color</h3>
+    <p class="item-meta">Pick a color used as the app background.</p>
+    <form method="post" style="margin-top: 1rem;">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="bg_color">Background color</label>
+        <input type="color" id="bg_color" name="bg_color" value="{{ current_color|default:'#ffffff' }}" class="form-control" style="max-width: 200px;" />
+      </div>
+      <div class="actions" style="margin-top: auto;">
+        <button type="submit" class="btn-outline btn-save">Save</button>
+        <button type="submit" name="clear" value="1" class="btn-outline">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="task-card uniform-height">
+    <h3>Change theme</h3>
+    <p class="item-meta">Select the application theme. It affects text and headers.</p>
+    <form method="post" style="margin-top: 1rem;">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="theme">Theme</label>
+        <select id="theme" name="theme" class="form-control" style="max-width: 240px;">
+          <option value="light" {% if current_theme == 'light' %}selected{% endif %}>Light</option>
+          <option value="dark" {% if current_theme == 'dark' %}selected{% endif %}>Dark</option>
+          <option value="blue" {% if current_theme == 'blue' %}selected{% endif %}>Blue</option>
+        </select>
+      </div>
+      <div class="actions" style="margin-top: auto;">
+        <button type="submit" class="btn-outline btn-save">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="task-card uniform-height">
+    <h3>Change password</h3>
+    <p class="item-meta">Update your account password securely.</p>
+    <div class="actions" style="margin-top: auto;">
+      <a href="{% url 'password_change' %}" class="btn-outline">Change</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
