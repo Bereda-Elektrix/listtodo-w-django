@@ -117,7 +117,7 @@ def task_create(request):
 
     from django.urls import reverse
     cancel_url = f"{reverse('tasks:list')}?view=content"
-    return render(request, "tasks/form.html", {"form": form, "title": "Add a task", "cancel_url": cancel_url})
+    return render(request, "tasks/form.html", {"form": form, "title": "Add task", "cancel_url": cancel_url})
 
 
 

@@ -14,7 +14,7 @@
     <div class="form-group">
       <label for="component">Component</label>
       <select id="component" name="component">
-        <option value="">— all —</option>
+        <option value=""></option>
         {% for c in components %}
           <option value="{{ c }}" {% if filters.component == c %}selected{% endif %}>{{ c }}</option>
         {% endfor %}
@@ -27,6 +27,7 @@
     <div class="form-group priority-field">
       <label for="priority">Priority</label>
       <select id="priority" name="priority">
+        <option value=""></option>
         {% for val,label in priorities %}
           <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
@@ -62,19 +63,23 @@
         {% for t in group %}
     <li class="list-item">
       <div class="list-item-main">
-              <div class="item-top">
+              <div class="item-header">
+                <div class="item-title"><a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a></div>
                 <div class="item-actions">
                   <a class="btn-link" href="{% url 'tasks:update' t.pk %}">Edit</a>
                   <a class="btn-link" href="{% url 'tasks:delete' t.pk %}">Delete</a>
                 </div>
               </div>
-              <div class="item-title"><a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a></div>
         <div class="item-footer">
                 <div class="dates">
                   {% timezone "Europe/Warsaw" %}
                   due: {% if t.due_at %}{{ t.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}<br/>
                   updated: {% if t.updated_at %}{{ t.updated_at|date:"d-m, H:i" }}{% else %}—{% endif %}
                   {% endtimezone %}
+                  <div class="meta-badges">
+                    {% if t.component %}<span class="component-text">{{ t.component }}</span>{% endif %}
+                    {% if t.sprint %}<span class="badge">Sprint {{ t.sprint }}</span>{% endif %}
+                  </div>
                 </div>
           <div class="status-right">
             {% if t.done %}<span class="badge badge-finished">Finished</span>{% endif %}

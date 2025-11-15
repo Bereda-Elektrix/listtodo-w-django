@@ -102,6 +102,10 @@
                   due: {% if t.due_at %}{{ t.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}<br/>
                   updated: {% if t.updated_at %}{{ t.updated_at|date:"d-m, H:i" }}{% else %}—{% endif %}
                   {% endtimezone %}
+                  <div class="meta-badges">
+                    {% if t.component %}<span class="component-text">{{ t.component }}</span>{% endif %}
+                    {% if t.sprint %}<span class="badge">Sprint {{ t.sprint }}</span>{% endif %}
+                  </div>
                 </div>
                 <div class="status-right">
                   {% if t.done %}<span class="badge badge-finished">Finished</span>{% endif %}

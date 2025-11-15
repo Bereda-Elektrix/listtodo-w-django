@@ -530,19 +530,22 @@
     /* Tasks list: główna kolumna z tytułem, poniżej szczegóły (daty + etykiety) */
     .tasks-list .list-item { align-items: flex-start; }
     .tasks-list .list-item-main { flex: 1; }
-    .tasks-list .item-top { display: flex; justify-content: flex-end; align-items: center; }
-    .tasks-list .item-actions { display: inline-flex; gap: 0.75rem; }
+    .tasks-list .item-top { display: none; }
+    .tasks-list .item-header { display: flex; justify-content: space-between; align-items: center; }
+    .tasks-list .item-actions { display: inline-flex; gap: 0.75rem; align-items: center; }
     .tasks-list .task-check { width: 18px; height: 18px; accent-color: var(--primary); }
-    .tasks-list .item-title { margin-top: 0.35rem; font-weight: 700; }
+    .tasks-list .item-title { margin-top: 0; font-weight: 700; }
     .tasks-list .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
     .tasks-list .item-footer .dates { color: #4b5563; line-height: 1.4; }
     .tasks-list .item-footer .status-right { text-align: right; }
     .tasks-list .item-footer .status-right .badge { margin-left: 0.25rem; }
+    .tasks-list .item-footer .status-right .badge-sprint { display: block; margin-top: 0.25rem; }
     /* Project detail: footer layout like Tasks (dates left, badges right) */
     .project-view .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
     .project-view .item-footer .dates { color: #4b5563; line-height: 1.4; }
     .project-view .item-footer .status-right { text-align: right; }
     .project-view .item-footer .status-right .badge { margin-left: 0.25rem; }
+    .project-view .item-footer .status-right .badge-sprint { display: block; margin-top: 0.25rem; }
     .tasks-list .list-item-actions { gap: 0.5rem; }
     /* Ensure equal widths in actions rows (e.g., Filter/Clear) */
     .actions .btn,
@@ -703,7 +706,7 @@
     /* Back button smaller */
     .btn-back { min-width: 120px; }
     /* Tasks page: wider cards to fit dates and badges comfortably */
-    .tasks-priority-grid { grid-template-columns: repeat(2, minmax(640px, 1fr)); }
+    .tasks-priority-grid { grid-template-columns: repeat(2, minmax(720px, 1fr)); }
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
     @media (min-width: 1600px) { .priority-grid { grid-template-columns: repeat(4, minmax(360px, 1fr)); } }
     /* Compact padding inside priority cards and list items */
@@ -722,10 +725,24 @@
     /* Odstęp przed sekcją komentarzy w widoku projektu */
     .project-view .comments-section { margin-top: 1.0rem; padding: 0.75rem 1rem; }
     /* Wider single-form cards (New project / New task) */
-    .form-card-wide { max-width: 760px; margin: 0 auto; padding-top: 0.5rem; }
+    .form-card-wide { max-width: 1000px; margin: 0 auto; padding: 1rem 2rem; }
+    /* Two separate cards inside the task form */
+    .two-cards-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start; }
+    @media (max-width: 800px) { .two-cards-grid { grid-template-columns: 1fr; } }
+    /* Header alignment for project items */
+    .projects-card .item-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .projects-card .item-title a { font-weight: 600; }
+    .projects-card .item-actions { display: flex; gap: 2rem; justify-content: flex-end; }
+    /* Ensure consistent header height across pages */
+    .page-header { min-height: 56px; }
+    /* Two-column layout for task add/edit form */
+    .task-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    .task-form-grid .col { display: grid; gap: 0.75rem; align-items: start; }
+    @media (max-width: 800px) { .task-form-grid { grid-template-columns: 1fr; } }
     /* spacing reset */
     .form-card-wide .form-grid { margin: 0.25rem 0; gap: 1rem; }
-    .form-card-wide .actions { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; }
+    .form-card-wide .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .form-card-wide .actions .btn-outline { width: 100%; min-height: 46px; }
     .form-card-wide .actions .btn { width: 100%; min-height: 42px; }
     .form-card-wide .actions .btn-cancel { width: auto; min-width: 140px; }
     .filter-actions > * { width: 100%; }
@@ -776,6 +793,8 @@
     .projects-card .list-item-actions { display: inline-flex; gap: 1.75rem; justify-content: flex-end; align-items: center; }
     /* Tasks list: actions spacing */
     .tasks-list .item-actions { display: inline-flex; gap: 1.75rem; align-items: center; }
+    /* Inline badges under dates in task items */
+    .item-footer .dates .meta-badges { display: inline-flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem; flex-wrap: wrap; }
     /* Przyciski w filtrach: trochę mniej paddingu (spójnie dla Filter i Clear) */
     .filter-actions button[type="submit"] { font-size: 1.08rem; padding: 0.75rem 1.15rem; }
     .filter-actions a.btn-outline { font-size: 1.02rem; padding: 0.75rem 1.15rem; }
@@ -786,9 +805,9 @@
     .page-header .page-title { margin-bottom: 0; }
     .page-header .page-actions { justify-content: flex-end; }
     /* Clickable titles without underline + hover color */
-    .projects-card .list-item-main a,
+    .projects-card .item-title a,
     .tasks-list .item-title a { text-decoration: none; color: inherit; }
-    .projects-card .list-item-main a:hover,
+    .projects-card .item-title a:hover,
     .tasks-list .item-title a:hover { color: var(--primary); }
     @media (max-width: 900px) {
       .projects-card .list-item { grid-template-columns: 1fr; }
@@ -819,7 +838,10 @@
     .settings-page .task-card .actions .btn-outline[name="clear"],
     .settings-page .task-card .actions .btn-outline[name="clear_theme"] { font-size: 1.08rem; }
     
-    .btn-outline.btn-save { padding: 0.75rem 0.5rem; font-size: 1.08rem; }
+    /* Global Save button: narrower version (forms). Settings page overrides to match standard */
+    .btn-outline.btn-save { padding: 0.6rem 0.8rem; font-size: 1.06rem; min-width: 120px; }
+    /* Settings: make Save like standard buttons */
+    .settings-page .btn-outline.btn-save { padding: 0.75rem 1.5rem; min-width: 160px; font-size: inherit; }
     
     .projects-card .list-item { min-height: 56px; }
     .projects-card .list-item > div { width: 100%; }

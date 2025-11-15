@@ -30,7 +30,7 @@
     <div class="actions" style="margin-top: 1rem;">
       <button class="btn-outline btn-save" type="submit">Save</button>
       {% if form.instance.pk %}
-        <a class="btn-outline btn-cancel" href="{% url 'tasks:project_list' %}?view=content">Cancel</a>
+        <a class="btn-outline btn-cancel" href="{% url 'tasks:project_detail' form.instance.pk %}">Cancel</a>
       {% else %}
         <a class="btn-outline btn-cancel" href="{% url 'tasks:project_list' %}?view=content">Cancel</a>
       {% endif %}

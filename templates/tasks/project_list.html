@@ -16,7 +16,7 @@
         <div class="form-group">
           <label for="component">Component</label>
           <select id="component" name="component">
-            <option value="">— all —</option>
+            <option value=""></option>
             {% for c in components %}
               <option value="{{ c }}" {% if filters.component == c %}selected{% endif %}>{{ c }}</option>
             {% endfor %}
@@ -29,6 +29,7 @@
         <div class="form-group">
           <label for="severity">Priority</label>
           <select id="severity" name="severity">
+            <option value=""></option>
             {% for val,label in severities %}
               <option value="{{ val }}" {% if filters.severity == val %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
@@ -58,7 +59,13 @@
       {% for p in projects %}
         <li class="list-item">
           <div class="list-item-main">
-            <strong><a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a></strong>
+            <div class="item-header">
+              <div class="item-title"><a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a></div>
+              <div class="item-actions">
+                <a class="btn-link" href="{% url 'tasks:project_update' p.pk %}">Edit</a>
+                <a class="btn-link" href="{% url 'tasks:project_delete' p.pk %}">Delete</a>
+              </div>
+            </div>
             {% timezone "Europe/Warsaw" %}
             <div class="item-meta" style="margin-top:0.25rem;">due: {% if p.due_at %}{{ p.due_at|date:"d-m-Y, H:i" }}{% else %}—{% endif %}</div>
             <div class="item-meta">{% if p.last_task_update %}updated: {{ p.last_task_update|date:"d-m-Y, H:i" }}{% endif %}</div>
@@ -82,10 +89,6 @@
               {% if p.done %}<span class="badge badge-finished">Finished</span>
               {% elif p.task_count and p.open_count == 0 %}<span class="badge badge-finished">Finished</span>{% endif %}
             </div>
-          </div>
-          <div class="list-item-actions">
-            <a class="btn-link" href="{% url 'tasks:project_update' p.pk %}">Edit</a>
-            <a class="btn-link" href="{% url 'tasks:project_delete' p.pk %}">Delete</a>
           </div>
         </li>
       {% empty %}
