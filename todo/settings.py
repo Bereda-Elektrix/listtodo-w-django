@@ -48,7 +48,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_REDIRECT_URL = "tasks:list" 
 LOGOUT_REDIRECT_URL = "login"
 LOGIN_URL = "login"
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Email przez SMTP
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# Email Configuration:
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_HOST_USER = 'listtodo.pw@gmail.com'
+EMAIL_HOST_PASSWORD = 'USUNIETO'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
 # todo/settings.py
 DEBUG = True
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost

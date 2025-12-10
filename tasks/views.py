@@ -8,6 +8,17 @@ from django.http import HttpResponseForbidden
 from .models import Task, Project, TaskComment, ProjectComment
 from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
 
+from django.core.mail import send_mail
+
+@login_required
+def email_notification():
+        send_mail(
+            "Task Created",
+            "Here is the message.",
+            "listtodo.pw@gmail.com", # SMTP aplikacji 
+            ["jan.konarski2.stud@pw.edu.pl"], # Odbiorcy
+            fail_silently=False,
+        )
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
