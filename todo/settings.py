@@ -23,6 +23,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "tasks.context_processors.calendar_nav",
             ],
         },
     },
@@ -59,8 +60,8 @@ ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
 SECRET_KEY = "USUNIETO"
 
-
+TIME_ZONE = "Europe/Warsaw"
+USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-

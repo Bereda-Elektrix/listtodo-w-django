@@ -484,7 +484,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 0.75rem 0 0.5rem;
+      margin: 0.25rem 0 0.2rem;
     }
 
     .page-title {
@@ -671,6 +671,47 @@
     .theme-dark .filter-card input,
     .theme-dark .filter-card select,
     .theme-dark .filter-card option { color: #ffffff; }
+    .calendar-nav { display: grid; grid-template-rows: auto auto; gap: 0.25rem; align-items: start; justify-items: center; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--primary-light); }
+    .theme-dark .calendar-nav { background: #0c4a6e; }
+    .calendar-header { font-weight: 600; color: var(--primary); }
+    .theme-dark .calendar-header { color: #e0f2fe; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.2rem; align-items: start; justify-items: center; }
+    .calendar-page .calendar-grid { grid-template-columns: repeat(7, minmax(180px, 1fr)); grid-auto-rows: 120px; gap: 0.2rem; }
+    .weekday { font-size: 1rem; color: var(--dark); font-weight: 600; margin: 0; }
+    .theme-dark .weekday { color: #0f172a; }
+    .weekdays-row { display: grid; grid-template-columns: repeat(7, minmax(180px, 1fr)); gap: 0.15rem; align-items: end; justify-items: center; margin: 0 0 0.1rem 0; }
+    .calendar-week .calendar-grid { grid-auto-rows: 220px; }
+    .day-cell { position: relative; width: 100%; height: 100%; display: grid; align-items: start; justify-items: stretch; border-radius: 8px; background: white; color: var(--dark); padding: 0.1rem 0.2rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .theme-dark .day-cell { background: #0f172a; color: #e5e7eb; border: 1px solid #334155; }
+    .day-empty { background: transparent; border: none; }
+    .calendar-day.today { background: #e0f2fe; border-color: var(--primary); }
+    .calendar-day.today .date { color: #0c4a6e; text-decoration: none; }
+    .theme-dark .calendar-day.today { background: #082f49; border-color: #0ea5e9; }
+    .theme-dark .calendar-day.today .date { color: #e0f2fe; }
+    .calendar-day.has-tasks { border: 2px solid var(--primary); }
+    .theme-dark .calendar-day.has-tasks { border-color: #0ea5e9; }
+    .task-count { font-size: 0.72rem; background: var(--primary); color: white; border-radius: 8px; padding: 0 6px; margin-top: 2px; }
+    .theme-dark .task-count { background: #0ea5e9; }
+    .day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+    .day-head .date { font-size: 1.2rem; font-weight: 400; line-height: 1; }
+    .day-head .date.day-link { text-decoration: none; color: inherit; }
+    .day-link-full { position: absolute; inset: 0; z-index: 1; }
+    .day-head, .calendar-items { position: relative; z-index: 2; }
+    .calendar-item { position: relative; z-index: 3; }
+    .calendar-items { display: grid; gap: 0.06rem; align-items: start; justify-items: stretch; margin-top: 0; overflow-y: auto; max-height: calc(100% - 18px); }
+    .calendar-item { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; width: 100%; text-decoration: none; font-size: 0.76rem; line-height: 1.05rem; padding: 0.04rem 0.18rem; border-radius: 6px; background: var(--primary-light); color: var(--primary-dark); border: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-word; }
+    .calendar-item:hover { filter: brightness(1.05); }
+    .calendar-item.priority-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .calendar-item.priority-med { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .calendar-item.priority-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .calendar-item.priority-urgent { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .item-task { background: var(--primary-light); color: var(--primary-dark); }
+    .item-project { background: #e0f2fe; color: #0c4a6e; }
+    .theme-dark .item-task { background: #082f49; color: #e0f2fe; }
+    .theme-dark .item-project { background: #0c4a6e; color: #e0f2fe; }
+    .calendar-controls { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 0.35rem; align-items: center; margin-bottom: 0.35rem; }
+    .calendar-controls .calendar-header { justify-self: center; text-align: center; font-size: 1.25rem; font-weight: 700; }
+    .calendar-page .card { padding: 0.75rem 1rem; }
     .theme-dark .badge.priority-low { color: #10b981 !important; border-color: #10b981 !important; }
     .theme-dark .badge.priority-med { color: #3b82f6 !important; border-color: #3b82f6 !important; }
     .theme-dark .badge.priority-high { color: #f97316 !important; border-color: #f97316 !important; }
@@ -880,6 +921,7 @@
         {% with name=request.resolver_match.url_name %}
           {% if user.is_authenticated %}
             <a href="{% url 'settings' %}" class="user-greeting">Hello, {{ user.username }}</a>
+            <a href="{% url 'tasks:calendar' %}" class="{% if name == 'calendar' %}active{% endif %}">Calendar</a>
             <a href="{% url 'tasks:list' %}?view=content" class="{% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
             <a href="{% url 'tasks:project_list' %}?view=content" class="{% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
             <a href="{% url 'logout' %}" class="signout">Sign out</a>

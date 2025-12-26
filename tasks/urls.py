@@ -7,6 +7,8 @@ app_name = "tasks"
 urlpatterns = [
     # Zadania (osobiste i współdzielone w jednym widoku listy)
     path("", views.task_list, name="list"),
+    path("calendar/", views.calendar_view, name="calendar"),
+    path("calendar/week/", views.calendar_week, name="calendar_week"),
     path("create/", views.task_create, name="create"),
     path("<int:pk>/", views.task_detail, name="detail"),
     path("<int:pk>/edit/", views.task_update, name="update"),

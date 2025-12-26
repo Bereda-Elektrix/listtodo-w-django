@@ -8,6 +8,10 @@ from django.http import HttpResponseForbidden
 from .models import Task, Project, TaskComment, ProjectComment
 from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
 
+from django.utils import timezone
+import calendar
+from datetime import date
+from datetime import datetime
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
@@ -94,6 +98,140 @@ def task_list(request):
         },
     )
 
+
+@login_required
+def calendar_view(request):
+    today = timezone.localdate()
+    try:
+        month = int(request.GET.get("month", today.month))
+        year = int(request.GET.get("year", today.year))
+    except Exception:
+        month = today.month
+        year = today.year
+    if month < 1 or month > 12:
+        month = today.month
+    if year < 1970 or year > 2100:
+        year = today.year
+    cal = calendar.Calendar(firstweekday=0)
+    month_days = cal.monthdayscalendar(year, month)
+    qs = (
+        Task.objects.filter(
+            Q(due_at__year=year),
+            Q(due_at__month=month),
+        ).filter(
+            Q(user=request.user) | Q(assignees=request.user)
+        )
+    )
+    projects_qs = (
+        Project.objects.filter(
+            Q(due_at__year=year),
+            Q(due_at__month=month),
+        ).filter(
+            Q(members=request.user) | Q(created_by=request.user)
+        ).distinct()
+    )
+    by_day = {}
+    for t in qs.order_by("-priority", "due_at"):
+        if t.due_at:
+            d = t.due_at.date()
+            by_day.setdefault(d, {"tasks": [], "projects": []})
+            by_day[d]["tasks"].append(t)
+    for p in projects_qs.order_by("-priority", "due_at"):
+        if p.due_at:
+            d = p.due_at.date()
+            by_day.setdefault(d, {"tasks": [], "projects": []})
+            by_day[d]["projects"].append(p)
+    weeks = []
+    for week in month_days:
+        row = []
+        for d in week:
+            if d == 0:
+                row.append(None)
+            else:
+                dt = date(year, month, d)
+                row.append({
+                    "date": dt,
+                    "is_today": dt == today,
+                    "tasks": by_day.get(dt, {"tasks": [], "projects": []}).get("tasks", []),
+                    "projects": by_day.get(dt, {"tasks": [], "projects": []}).get("projects", []),
+                })
+        weeks.append(row)
+    current = datetime(year, month, 1)
+    prev_month_dt = (current.replace(day=1) - timezone.timedelta(days=1)).replace(day=1)
+    next_month_day = calendar.monthrange(year, month)[1]
+    next_month_dt = (current.replace(day=next_month_day) + timezone.timedelta(days=1)).replace(day=1)
+    prev_year_dt = datetime(year - 1, month, 1)
+    next_year_dt = datetime(year + 1, month, 1)
+    month_start_iso = current.strftime("%Y-%m-%d")
+    return render(
+        request,
+        "tasks/calendar.html",
+        {
+            "weeks": weeks,
+            "month_label": datetime(year, month, 1).strftime("%B %Y"),
+            "month": month,
+            "year": year,
+            "prev_month": prev_month_dt.month,
+            "prev_year": prev_month_dt.year,
+            "next_month": next_month_dt.month,
+            "next_year": next_month_dt.year,
+            "prev_year_jump": prev_year_dt.year,
+            "next_year_jump": next_year_dt.year,
+            "today": today,
+            "month_start": month_start_iso,
+        },
+    )
+
+@login_required
+def calendar_week(request):
+    today = timezone.localdate()
+    start_str = request.GET.get("start")
+    try:
+        if start_str:
+            start = datetime.strptime(start_str, "%Y-%m-%d").date()
+        else:
+            start = today
+    except Exception:
+        start = today
+    # normalize to Monday
+    start = start - timezone.timedelta(days=start.weekday())
+    days = [start + timezone.timedelta(days=i) for i in range(7)]
+    tasks_qs = Task.objects.filter(
+        Q(due_at__date__gte=days[0]),
+        Q(due_at__date__lte=days[-1]),
+    ).filter(
+        Q(user=request.user) | Q(assignees=request.user)
+    ).order_by("-priority", "due_at")
+    projects_qs = Project.objects.filter(
+        Q(due_at__date__gte=days[0]),
+        Q(due_at__date__lte=days[-1]),
+    ).filter(
+        Q(members=request.user) | Q(created_by=request.user)
+    ).distinct().order_by("-priority", "due_at")
+    by_day = {d: {"tasks": [], "projects": []} for d in days}
+    for t in tasks_qs:
+        d = t.due_at.date()
+        by_day.setdefault(d, {"tasks": [], "projects": []})
+        by_day[d]["tasks"].append(t)
+    for p in projects_qs:
+        d = p.due_at.date()
+        by_day.setdefault(d, {"tasks": [], "projects": []})
+        by_day[d]["projects"].append(p)
+    weeks_single = [ [ {"date": d, "is_today": d == today, "tasks": by_day[d]["tasks"], "projects": by_day[d]["projects"]} for d in days ] ]
+    return render(
+        request,
+        "tasks/calendar_week.html",
+        {
+            "weeks": weeks_single,
+            "month_label": f"Week of {start.strftime('%d %b %Y')}",
+            "month": start.month,
+            "year": start.year,
+            "today": today,
+            "week_start": start.strftime("%Y-%m-%d"),
+            "prev_week_start": (start - timezone.timedelta(days=7)).strftime("%Y-%m-%d"),
+            "next_week_start": (start + timezone.timedelta(days=7)).strftime("%Y-%m-%d"),
+        },
+    )
 
 # ===== ZADANIA WŁASNE (bez projektu) =====
 
