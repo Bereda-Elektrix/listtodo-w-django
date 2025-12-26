@@ -4,6 +4,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
 from django.http import HttpResponseForbidden
+from django.utils import timezone
+from datetime import timedelta
 
 from .models import Task, Project, TaskComment, ProjectComment
 from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
@@ -34,6 +36,10 @@ def task_list(request):
             Q(project__members=request.user)
         )
         .distinct()
+<<<<<<< HEAD
+=======
+        .order_by("status", "-priority", "due_at")
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
     )
 
     # Domyślne sortowanie: termin rosnąco, pozycje bez daty na końcu
@@ -388,6 +394,7 @@ def project_list(request):
         open_count=Sum(Case(When(tasks__done=False, then=1), default=0, output_field=IntegerField())),
     ).distinct()
 
+<<<<<<< HEAD
     if q:
         projects_qs = projects_qs.filter(name__icontains=q)
     if finished_flag == "1":
@@ -414,6 +421,13 @@ def project_list(request):
         .values_list("component", flat=True)
         .distinct()
         .order_by("component")
+=======
+    shared_tasks = (
+        Task.objects.filter(Q(assignees=request.user) | Q(project__members=request.user))
+        .select_related("project", "user")
+        .prefetch_related("assignees")
+        .order_by("status", "-priority", "due_at")
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
     )
     severities = [
         ("", "— all —"),
@@ -480,7 +494,31 @@ def project_create(request):
     })
 
 
+<<<<<<< HEAD
 # --- PROJECT DETAIL: handled below with comments and members ---
+=======
+# --- PROJECT DETAIL (inicjalizacja formularza członków – bez request_user) ---
+@never_cache
+@login_required
+def project_detail(request, pk):
+    p = get_object_or_404(Project, pk=pk)
+    if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
+        return redirect("tasks:project_list")
+
+    tasks = p.tasks.all().order_by("status", "-priority", "due_at")
+
+    if request.method == "POST":
+        members_form = ProjectMembersForm(request.POST, project=p)  # ← uproszczone
+        if members_form.is_valid():
+            for u in members_form.cleaned_data["members"]:
+                p.members.add(u)
+            return redirect("tasks:project_detail", pk=p.pk)
+    else:
+        members_form = ProjectMembersForm(project=p)                # ← uproszczone
+
+    return render(request, "tasks/project_detail.html",
+                  {"project": p, "tasks": tasks, "members_form": members_form})
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 
 
 
@@ -621,3 +659,57 @@ def project_delete(request, pk):
         return redirect(f"{reverse('tasks:project_list')}?view=content")
 
     return render(request, "tasks/project_confirm_delete.html", {"project": p})
+
+
+@login_required
+def task_list(request):
+    qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).distinct()
+
+    status_filter = request.GET.get("status")
+
+    if status_filter in ["done", "todo", "in_progress"]:
+        qs = qs.filter(status=status_filter)
+
+    qs = qs.order_by("status", "due_at", "-priority")
+
+    return render(request, "tasks/list.html", {
+        "tasks": qs,
+        "status_filter": status_filter,
+    })
+
+
+@login_required
+def task_list(request):
+    qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).distinct()
+
+    status_filter = request.GET.get("status")  # todo, in_progress, done, all
+
+    if status_filter in ["done", "todo", "in_progress"]:
+        qs = qs.filter(status=status_filter)
+
+
+    days_param = request.GET.get("days")
+    days = None
+    if days_param and days_param.isdigit():
+        days = int(days_param)
+        today = timezone.now().date()
+        end_date = today + timedelta(days=days)
+        qs = qs.filter(due_at__date__range=(today, end_date))
+
+    qs = qs.order_by("status", "due_at", "-priority")
+
+    return render(request, "tasks/list.html", {
+        "tasks": qs,
+        "status_filter": status_filter,
+        "days": days_param or "all",
+    })
+
+

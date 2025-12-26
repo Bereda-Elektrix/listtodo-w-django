@@ -60,6 +60,7 @@ class PersonalTaskForm(forms.ModelForm):
     class Meta:
         model = Task
         # UWAGA: bez pola 'project'
+<<<<<<< HEAD
         fields = [
             "title", "description", "due_at", "priority", "done",
             "component", "sprint", "severity",
@@ -73,6 +74,10 @@ class PersonalTaskForm(forms.ModelForm):
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
         }
+=======
+        fields = ["title", "description", "due_at", "priority", "status",
+                  "share_with_others", "assignees"]
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 
 
 class ProjectTaskForm(forms.ModelForm):
@@ -108,6 +113,7 @@ class ProjectTaskForm(forms.ModelForm):
 
     class Meta:
         model = Task
+<<<<<<< HEAD
         fields = [
             "title", "description", "due_at", "priority", "done",
             "component", "sprint", "severity",
@@ -121,6 +127,9 @@ class ProjectTaskForm(forms.ModelForm):
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
         }
+=======
+        fields = ["title", "description", "due_at", "priority", "status", "assignees"]
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 
 
 class ProjectForm(forms.ModelForm):

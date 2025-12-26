@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {% extends "base.html" %}{% load tz %}{% block content %}
   <div class="page-header tasks-page-header">
     <h2 class="page-title">Tasks</h2>
@@ -102,4 +103,46 @@
   </div>
   </div>
 
+=======
+{% extends "base.html" %}{% block content %}
+<h2>Moje zadania</h2>
+
+<div style="margin-bottom: 1rem;">
+  <a href="{% url 'tasks:list' %}?status=todo"> &#x2B1C To do</a> |
+  <a href="{% url 'tasks:list' %}?status=in_progress">&#x1F504 In progress</a> |
+  <a href="{% url 'tasks:list' %}?status=done">&#x2705 Done</a> |
+  <a href="{% url 'tasks:list' %}">&#x1F4CB All</a>
+</div>
+
+<p>Show tasks for the next:</p>
+<a href="{% url 'tasks:list' %}?status={{ status_filter|default:'all' }}&days=7">7 days</a> |
+<a href="{% url 'tasks:list' %}?status={{ status_filter|default:'all' }}&days=14">14 days</a> |
+<a href="{% url 'tasks:list' %}?status={{ status_filter|default:'all' }}&days=all">All</a>
+
+
+
+<p><a href="{% url 'tasks:create' %}">+ Dodaj zadanie</a></p>
+<ul>
+
+{% for t in tasks %}
+  <li>
+    {% if t.status == "done" %}
+      &#x2705
+    {% elif t.status == "in_progress" %}
+      &#x1F504
+    {% elif t.status == "todo" %}
+      &#x2B1C
+    {% endif %}
+
+    <strong>{{ t.title }}</strong>
+    {% if t.due_at %} — do: {{ t.due_at|date:"Y-m-d H:i" }}{% endif %}
+    — {{ t.get_priority_display }}
+    [ <a href="{% url 'tasks:update' t.pk %}">edytuj</a> |
+      <a href="{% url 'tasks:delete' t.pk %}">usuń</a> ]
+  </li>
+{% empty %}
+  <li>Brak zadań.</li>
+{% endfor %}
+</ul>
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 {% endblock %}

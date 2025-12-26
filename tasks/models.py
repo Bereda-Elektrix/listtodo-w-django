@@ -26,23 +26,34 @@ class Project(models.Model):
 
 class Task(models.Model):
     PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
+<<<<<<< HEAD
     SEVERITY = [
         ("low", "Low"),
         ("medium", "Medium"),
         ("high", "High"),
         ("critical", "Critical"),
     ]
+=======
+    STATUS_CHOICES = [('todo', 'To do'), ('in_progress', 'In progress'), ('done', 'Done'), ]
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
     priority = models.IntegerField(choices=PRIORITY, default=2)
+<<<<<<< HEAD
     done = models.BooleanField(default=False)
     # Nowe pola do filtrowania
     component = models.CharField(max_length=50, blank=True)
     sprint = models.PositiveIntegerField(null=True, blank=True)
     severity = models.CharField(max_length=10, choices=SEVERITY, blank=True)
+=======
+    # done = models.BooleanField(default=False)
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='todo')
+
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
     project = models.ForeignKey(
         Project, null=True, blank=True,
         on_delete=models.CASCADE, related_name="tasks"
@@ -53,12 +64,13 @@ class Task(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["done", "-priority", "due_at"]
+        ordering = ["status", "-priority", "due_at"]
 
     def __str__(self):
         return self.title
 
 
+<<<<<<< HEAD
 class TaskComment(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -77,3 +89,5 @@ class ProjectComment(models.Model):
 
     def __str__(self):
         return f"Comment by {self.author} on {self.project}"
+=======
+>>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
