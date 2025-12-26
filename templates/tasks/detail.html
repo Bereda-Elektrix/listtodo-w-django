@@ -20,6 +20,21 @@
     {% if task.sprint %}<span class="badge">Sprint {{ task.sprint }}</span>{% endif %}
     {% if task.severity %}<span class="badge badge-{{ task.severity }}">{{ task.get_severity_display }}</span>{% endif %}
   </div>
+  {% if task.assignees.all %}
+    <div class="item-meta" style="margin-bottom:0.75rem;">
+      Participants:
+      {% for u in task.assignees.all %}
+        <span class="badge">{{ u.username }}</span>
+      {% endfor %}
+    </div>
+  {% elif task.project %}
+    <div class="item-meta" style="margin-bottom:0.75rem;">
+      Members:
+      {% for u in task.project.members.all %}
+        <span class="badge">{{ u.username }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
 
   {% if task.description %}
     <h3>Description</h3>

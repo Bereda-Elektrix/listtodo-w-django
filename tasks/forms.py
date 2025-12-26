@@ -18,7 +18,7 @@ class PersonalTaskForm(forms.ModelForm):
     assignees = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=False,
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.SelectMultiple(attrs={"size": 6, "class": "select-multi"}),
         label="Assignees"
     )
 
@@ -85,16 +85,14 @@ class ProjectTaskForm(forms.ModelForm):
     assignees = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=False,
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.SelectMultiple(attrs={"size": 6, "class": "select-multi"}),
         label="Assignees"
     )
 
     def __init__(self, *args, project: Project | None = None, **kwargs):
         kwargs.pop("request_user", None)  # niepotrzebne tu
         super().__init__(*args, **kwargs)
-        self.fields["assignees"].queryset = (
-            project.members.all() if project is not None else User.objects.none()
-        )
+        self.fields["assignees"].queryset = User.objects.all()
         inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
         if inst and inst.assignees.exists():
             self.fields["share_with_others"].initial = True
@@ -133,7 +131,10 @@ class ProjectForm(forms.ModelForm):
         input_formats=[DATETIME_INPUT_FORMAT],
     )
     members = forms.ModelMultipleChoiceField(
-        queryset=User.objects.all(), required=False, widget=forms.CheckboxSelectMultiple, label="Members"
+        queryset=User.objects.all(),
+        required=False,
+        widget=forms.SelectMultiple(attrs={"size": 8, "class": "select-multi"}),
+        label="Members"
     )
     def __init__(self, *a, **kw):
         kw.pop("request_user", None)
@@ -166,7 +167,7 @@ class ProjectMembersForm(forms.ModelForm):
     members = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=True,
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.SelectMultiple(attrs={"size": 8, "class": "select-multi"}),
     )
     def __init__(self, *a, project: Project | None = None, **kw):
         kw.pop("request_user", None)

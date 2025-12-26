@@ -766,9 +766,16 @@
     /* Odstęp przed sekcją komentarzy w widoku projektu */
     .project-view .comments-section { margin-top: 1.0rem; padding: 0.75rem 1rem; }
     /* Wider single-form cards (New project / New task) */
-    .form-card-wide { max-width: 1000px; margin: 0 auto; padding: 1rem 2rem; }
+    .form-card-wide { max-width: 1400px; margin: 0 auto; padding: 1rem 2rem; }
     /* Two separate cards inside the task form */
-    .two-cards-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start; }
+    .two-cards-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: stretch; }
+    .three-cards-grid { display: grid; grid-template-columns: 3fr 2fr 280px; gap: 1rem; align-items: stretch; }
+    @media (max-width: 1100px) { .three-cards-grid { grid-template-columns: 1fr; } }
+    .form-card-wide .three-cards-grid .card { min-height: 420px; }
+    .form-card-wide .three-cards-grid .selection-card { display: grid; grid-template-rows: 1fr; padding: 1rem 0.5rem; }
+    .form-card-wide .three-cards-grid .selection-card .form-group { margin: 0; height: 100%; }
+    .form-card-wide .three-cards-grid .selection-card .form-group .select-multi { height: 100%; width: 100%; border: none; background: transparent; box-shadow: none; outline: none; }
+    #id_assignees option, #id_members option { white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.2; }
     @media (max-width: 800px) { .two-cards-grid { grid-template-columns: 1fr; } }
     /* Header alignment for project items */
     .projects-card .item-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -810,6 +817,34 @@
     /* Two-column layout for members checkboxes (projects) */
     #id_members { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     #id_members li { list-style: none; }
+    /* Spacing under toggles to show lists clearly */
+    #assignees-wrap, #members-wrap { margin-top: 0.5rem; }
+    .multi-select { display: grid; gap: 0.4rem; grid-template-rows: auto 1fr; }
+    .multi-select-toggle { justify-self: start; font-size: 0.95rem; padding: 0.35rem 0.6rem; }
+    .multi-select-toggle .count { margin-left: 0.4rem; color: var(--secondary); }
+    .multi-select-panel { display: block; height: 100%; overflow-y: auto; }
+    .two-cards-grid .card.form-right { display: grid; align-content: stretch; }
+    /* Round-style checkboxes for assignees/members */
+    #id_assignees label, #id_members label { display: inline-flex; align-items: center; gap: 0.4rem; }
+    #id_assignees input[type="checkbox"],
+    #id_members input[type="checkbox"] {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--primary);
+      border-radius: 50%;
+      cursor: pointer;
+      background: transparent;
+    }
+    #id_assignees input[type="checkbox"]:checked,
+    #id_members input[type="checkbox"]:checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    /* Override when using select[multiple] instead of checkbox lists */
+    select#id_assignees,
+    select#id_members { display: block; grid-template-columns: none; gap: 0; }
+    .select-multi { width: 100%; height: 100%; min-height: 140px; overflow-y: auto; }
     /* Description textareas: disable manual resize */
     #id_description { resize: none; }
     /* Compact cards for filters and project lists */

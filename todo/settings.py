@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 INSTALLED_APPS = [
@@ -49,16 +50,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_REDIRECT_URL = "tasks:list" 
 LOGOUT_REDIRECT_URL = "login"
 LOGIN_URL = "login"
-# Email przez SMTP
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-# Email Configuration:
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = 'listtodo.pw@gmail.com'
-EMAIL_HOST_PASSWORD = 'USUNIETO'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-# todo/settings.py
+# Email – konfiguracja bezpieczna
+# Dev: konsola. Prod: SMTP z ENV
 DEBUG = True
+if DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
+    DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+# todo/settings.py
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 STATIC_URL = "static/"

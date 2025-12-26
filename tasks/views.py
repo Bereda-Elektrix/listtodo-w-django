@@ -160,11 +160,14 @@ def calendar_view(request):
                 row.append(None)
             else:
                 dt = date(year, month, d)
+                tasks_list = by_day.get(dt, {"tasks": [], "projects": []}).get("tasks", [])
+                projects_list = by_day.get(dt, {"tasks": [], "projects": []}).get("projects", [])
                 row.append({
                     "date": dt,
                     "is_today": dt == today,
-                    "tasks": by_day.get(dt, {"tasks": [], "projects": []}).get("tasks", []),
-                    "projects": by_day.get(dt, {"tasks": [], "projects": []}).get("projects", []),
+                    "tasks": tasks_list,
+                    "projects": projects_list,
+                    "count": len(tasks_list) + len(projects_list),
                 })
         weeks.append(row)
     current = datetime(year, month, 1)
@@ -228,13 +231,13 @@ def calendar_week(request):
         d = p.due_at.date()
         by_day.setdefault(d, {"tasks": [], "projects": []})
         by_day[d]["projects"].append(p)
-    weeks_single = [ [ {"date": d, "is_today": d == today, "tasks": by_day[d]["tasks"], "projects": by_day[d]["projects"]} for d in days ] ]
+    weeks_single = [ [ {"date": d, "is_today": d == today, "tasks": by_day[d]["tasks"], "projects": by_day[d]["projects"], "count": len(by_day[d]["tasks"]) + len(by_day[d]["projects"])} for d in days ] ]
     return render(
         request,
         "tasks/calendar_week.html",
         {
             "weeks": weeks_single,
-            "month_label": f"Week of {start.strftime('%d %b %Y')}",
+            "month_label": f"Week of {start.strftime('%d %B %Y')}",
             "month": start.month,
             "year": start.year,
             "today": today,
@@ -304,6 +307,9 @@ def task_update(request, pk):
             obj.project = t.project
             obj.save()
             form.save_m2m()
+            if t.project and form.cleaned_state_allows_assignees():
+                for u in form.cleaned_data.get("assignees", []):
+                    t.project.members.add(u)
             # Po edycji wróć do listy zadań (widok treści)
             from django.urls import reverse
             return redirect(f"{reverse('tasks:list')}?view=content")
@@ -486,6 +492,8 @@ def project_task_create(request, pk):
             t.save()
             if form.cleaned_state_allows_assignees():
                 form.save_m2m()                 # zapis assignees
+                for u in form.cleaned_data.get("assignees", []):
+                    p.members.add(u)
             else:
                 t.assignees.set([])
             return redirect("tasks:project_detail", pk=p.pk)

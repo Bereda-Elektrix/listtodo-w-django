@@ -8,38 +8,64 @@
   <form method="post" class="task-form">
     {% csrf_token %}
 
-    <div class="two-cards-grid">
+    <div class="three-cards-grid">
       <div class="card">
         <div class="form-group">{{ form.title.label_tag }} {{ form.title }}</div>
         <div class="form-group">{{ form.description.label_tag }} {{ form.description }}</div>
         <div class="form-group">{{ form.due_at.label_tag }} {{ form.due_at }}</div>
       </div>
-      <div class="card">
+      <div class="card form-right">
         <div class="form-group">{{ form.priority.label_tag }} {{ form.priority }}</div>
         <div class="form-group">{{ form.component.label_tag }} {{ form.component }}</div>
         <div class="form-group">{{ form.sprint.label_tag }} {{ form.sprint }}</div>
         <div class="form-group checkbox-row">{{ form.done.label_tag }} {{ form.done }}</div>
         {% if form.share_with_others %}
           <div class="form-group checkbox-row">{{ form.share_with_others.label_tag }} {{ form.share_with_others }}</div>
-          <div id="assignees-wrap" style="display:none;">
-            <div class="form-group">{{ form.assignees }}</div>
-          </div>
-          <script>
-            (function () {
-              const cb = document.getElementById("id_share_with_others");
-              const wrap = document.getElementById("assignees-wrap");
-              function sync() { wrap.style.display = cb && cb.checked ? "" : "none"; }
-              if (cb) { cb.addEventListener("change", sync); }
-              sync();
-            })();
-          </script>
         {% else %}
           {% if form.assignees %}
             <div class="form-group">{{ form.assignees.label_tag }} {{ form.assignees }}</div>
           {% endif %}
         {% endif %}
       </div>
+      <div class="card selection-card" id="assignees-card" style="display:none;">
+        <div class="form-group">{{ form.assignees }}</div>
+      </div>
     </div>
+    <script>
+      (function () {
+        const cb = document.getElementById("id_share_with_others");
+        function sync() {
+          const card = document.getElementById("assignees-card");
+          if (!card) return;
+          card.style.display = cb && cb.checked ? "" : "none";
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', sync);
+        } else {
+          sync();
+        }
+        if (cb) { cb.addEventListener("change", sync); }
+        const sel = document.getElementById('id_assignees');
+        const titleInput = document.getElementById('id_title');
+        if (titleInput) {
+          const card = document.getElementById("assignees-card");
+          titleInput.addEventListener('focus', function(){ if (card) card.style.display = ""; });
+          titleInput.addEventListener('click', function(){ if (card) card.style.display = ""; });
+        }
+        if (sel) {
+          sel.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            const t = e.target;
+            if (t && t.tagName && t.tagName.toLowerCase() === 'option') {
+              t.selected = !t.selected;
+              const ev = new Event('change', { bubbles: true });
+              sel.dispatchEvent(ev);
+            }
+          });
+          sel.addEventListener('mousemove', function (e) { e.preventDefault(); });
+        }
+      })();
+    </script>
 
     <div class="actions" style="margin-top: 1.25rem;">
       <button class="btn-outline btn-save" type="submit">Save</button>

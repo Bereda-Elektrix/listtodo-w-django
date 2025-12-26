@@ -14,8 +14,15 @@
           <a class="btn-outline" href="{% url 'tasks:project_delete' project.pk %}">Delete project</a>
         {% endif %}
       {% endif %}
+  </div>
+  {% if project.members.count > 1 %}
+    <div class="item-meta" style="margin: 0 0 0.75rem 0.5rem;">
+      Members:
+      {% for u in project.members.all %}
+        <span class="badge">{{ u.username }}</span>
+      {% endfor %}
     </div>
-    {# meta przeniesione poniżej, w miejsce filtrów #}
+  {% endif %}
   </div>
 
   {# Members section removed from project view #}
