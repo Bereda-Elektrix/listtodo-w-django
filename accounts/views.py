@@ -6,9 +6,7 @@ from django.views.decorators.http import require_GET
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 
-
 def signup(request):
-    # Zablokuj rejestrację dla zalogowanych użytkowników
     if request.user.is_authenticated:
         return redirect("tasks:list")
     if request.method == "POST":
@@ -21,32 +19,27 @@ def signup(request):
         form = SignupForm()
     return render(request, "accounts/signup.html", {"form": form})
 
-
 @require_GET
 def logout_get(request):
-    auth_logout(request)          # wyloguj
-    return redirect("login")      # przekieruj na logowanie
-
+    auth_logout(request)
+    return redirect("accounts:login") 
 
 @login_required
 def settings_view(request):
     if request.method == "POST":
-        # Obsługa czyszczenia ustawień
         if "clear" in request.POST:
             request.session.pop("bg_color", None)
-            return redirect("settings")
+            return redirect("accounts:settings")
         if "clear_theme" in request.POST:
             request.session.pop("theme", None)
-            return redirect("settings")
+            return redirect("accounts:settings")
 
-        # Zapis koloru tła (jeśli przesłany)
         bg_color = request.POST.get("bg_color", "").strip()
         if bg_color:
             request.session["bg_color"] = bg_color
         elif "bg_color" in request.POST:
             request.session.pop("bg_color", None)
 
-        # Zapis motywu (jeśli przesłany)
         theme = request.POST.get("theme", "").strip()
         if theme:
             allowed = {"light", "dark", "blue"}
@@ -54,12 +47,12 @@ def settings_view(request):
                 request.session["theme"] = theme
             else:
                 return HttpResponseBadRequest("Invalid theme")
-        return redirect("settings")
+        
+        return redirect("accounts:settings")
 
     current_color = request.session.get("bg_color", "")
     current_theme = request.session.get("theme", "light")
     return render(request, "accounts/settings.html", {"current_color": current_color, "current_theme": current_theme})
-
 
 @require_GET
 def theme_set(request, name: str):

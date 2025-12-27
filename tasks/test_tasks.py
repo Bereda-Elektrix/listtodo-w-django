@@ -1,0 +1,43 @@
+from django.test import TestCase
+from django.urls import reverse
+from django.contrib.auth.models import User
+from tasks.models import Task, Project
+
+class TaskTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='Test2', password='password123')
+        self.other_user = User.objects.create_user(username='adrian', password='password123')
+        self.client.login(username='Test2', password='password123')
+
+    def test_delete_task(self):
+        task = Task.objects.create(title="To Delete", user=self.user)
+        url = reverse('tasks:delete', args=[task.id])
+        self.client.post(url)
+        self.assertFalse(Task.objects.filter(id=task.id).exists())
+
+    def test_task_update_unauthorized_redirect(self):
+        other_task = Task.objects.create(title="Kan's Task", user=self.other_user)
+        url = reverse('tasks:update', args=[other_task.id])
+        response = self.client.get(url)
+        self.assertRedirects(response, reverse('tasks:list'))
+
+    def test_task_delete_permission_denied(self):
+        other_task = Task.objects.create(title="Kan's Private Task", user=self.other_user)
+        url = reverse('tasks:delete', args=[other_task.id])
+        
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 403) # HttpResponseForbidden
+
+    def test_project_list_task_counters(self):
+        project = Project.objects.create(name="Counter Project", created_by=self.user)
+        project.members.add(self.user)
+        
+        Task.objects.create(title="T1", project=project, user=self.user, done=True)
+        Task.objects.create(title="T2", project=project, user=self.user, done=False)
+        Task.objects.create(title="T3", project=project, user=self.user, done=False)
+        
+        response = self.client.get(reverse('tasks:project_list'))
+        p_from_context = [p for p in response.context['projects'] if p.id == project.id][0]
+        
+        self.assertEqual(p_from_context.task_count, 3)
+        self.assertEqual(p_from_context.open_count, 2)

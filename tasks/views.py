@@ -449,16 +449,19 @@ def project_list(request):
 def project_create(request):
     if request.method == "POST":
         form = ProjectForm(request.POST)
+        # 1. Initialize task_form immediately for POST
+        task_form = ProjectTaskForm(request.POST) 
+        
         if form.is_valid():
             p = form.save(commit=False)
             p.created_by = request.user
             p.save()
-            p.members.add(request.user)  # autor od razu członek
+            p.members.add(request.user)
 
-            # Optional: create initial task in this project
-            task_form = ProjectTaskForm(request.POST, project=p)
             initial_title = request.POST.get("title", "").strip()
             if initial_title:
+                # 2. Re-initialize with the specific project instance
+                task_form = ProjectTaskForm(request.POST, project=p)
                 if task_form.is_valid():
                     t = task_form.save(commit=False)
                     t.user = request.user
@@ -469,7 +472,12 @@ def project_create(request):
     else:
         form = ProjectForm()
         task_form = ProjectTaskForm()
-    return render(request, "tasks/project_form.html", {"form": form, "task_form": task_form, "title": "New project"})
+    
+    return render(request, "tasks/project_form.html", {
+        "form": form, 
+        "task_form": task_form, 
+        "title": "New project"
+    })
 
 
 # --- PROJECT DETAIL: handled below with comments and members ---

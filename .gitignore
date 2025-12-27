@@ -1,0 +1,11 @@
+/.venv
+/.venv/Lib/site-packages/django/contrib/admin/locale/pt_BR/LC_MESSAGES
+*.po
+/.venv
+/.venv/Lib/site-packages
+/.trae-venv
+/tasks/migrations/__pycache__
+*.pyc
+*.pyc
+/tasks/__pycache__
+db.sqlite3

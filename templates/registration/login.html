@@ -10,6 +10,6 @@
     {{ form.as_p }}
     <button class="btn" type="submit">Log in</button>
   </form>
-  <p class="muted" style="margin-top:0.75rem">Don't have an account? <a class="btn-link" href="{% url 'signup' %}">Sign up</a></p>
+  <p class="muted" style="margin-top:0.75rem">Don't have an account? <a class="btn-link" href="{% url 'accounts:signup' %}">Sign up</a></p>
 </div>
 {% endblock %}

@@ -262,3 +262,8 @@ TODO front-end:
 5. Przemyśleć napisy, slogany.
 6. Wykonać więcej testów.
 7. Dodać component i sprint.
+
+URUCHAMIANIE TESTÓW JEDNOSTKOWYCH.:
+
+- python manage.py test -v 2 
+(Opcja verbose, dla konkretnego testu.: test -v 2 [tasks/accounts]) - Mechanika projektów jest częścią Tasków, dlatego uruchamiamy testy dla jednego i drugiego.
