@@ -1,0 +1,18 @@
+# Define the Docker image to use
+image: python:3.12.10
+
+# Define stages for the pipeline
+stages:
+  - test
+
+# Define the test job
+run_tests:
+  stage: test
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+    - python manage.py test
+  only:
+    - main
+    - feature_frontend
+    - merge_requests
