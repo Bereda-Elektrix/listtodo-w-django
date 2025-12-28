@@ -36,10 +36,7 @@ def task_list(request):
             Q(project__members=request.user)
         )
         .distinct()
-<<<<<<< HEAD
-=======
         .order_by("status", "-priority", "due_at")
->>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
     )
 
     # Domyślne sortowanie: termin rosnąco, pozycje bez daty na końcu
