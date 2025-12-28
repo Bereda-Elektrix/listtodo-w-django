@@ -385,8 +385,8 @@ def project_list(request):
     private_flag = request.GET.get("private", "").strip()
 
     projects_qs = (
-        Project.objects.filter(members=request.user)
-        | Project.objects.filter(created_by=request.user)
+            Project.objects.filter(members=request.user)
+            | Project.objects.filter(created_by=request.user)
     ).annotate(
         last_task_update=Max("tasks__updated_at"),
         member_count=Count("members", distinct=True),
@@ -394,7 +394,6 @@ def project_list(request):
         open_count=Sum(Case(When(tasks__done=False, then=1), default=0, output_field=IntegerField())),
     ).distinct()
 
-<<<<<<< HEAD
     if q:
         projects_qs = projects_qs.filter(name__icontains=q)
     if finished_flag == "1":
@@ -404,14 +403,14 @@ def project_list(request):
     if private_flag == "1":
         projects_qs = projects_qs.filter(member_count__lte=1)
 
-    # Order by priority: Urgent (4) -> High (3) -> Medium (2) -> Low (1)
-    # Optional filtering by project priority via 'severity' GET (low/medium/high/urgent)
+    # Order by priority: Urgent -> High -> Medium -> Low
     severity = request.GET.get("severity", "").strip()
     priority_map = {"low": 1, "medium": 2, "high": 3, "urgent": 4}
     if severity in priority_map:
         projects_qs = projects_qs.filter(priority=priority_map[severity])
 
     projects = projects_qs.order_by("-priority", "-created_at")
+
     # components/severities for filter selects
     components = (
         Task.objects.filter(
@@ -421,14 +420,8 @@ def project_list(request):
         .values_list("component", flat=True)
         .distinct()
         .order_by("component")
-=======
-    shared_tasks = (
-        Task.objects.filter(Q(assignees=request.user) | Q(project__members=request.user))
-        .select_related("project", "user")
-        .prefetch_related("assignees")
-        .order_by("status", "-priority", "due_at")
->>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
     )
+
     severities = [
         ("", "— all —"),
         ("low", "Low"),
@@ -437,7 +430,13 @@ def project_list(request):
         ("urgent", "Urgent"),
     ]
 
-    # Shared tasks no longer displayed here
+    # optional: shared tasks (from 76acd8e)
+    shared_tasks = (
+        Task.objects.filter(Q(assignees=request.user) | Q(project__members=request.user))
+        .select_related("project", "user")
+        .prefetch_related("assignees")
+        .order_by("status", "-priority", "due_at")
+    )
 
     return render(
         request,
@@ -463,9 +462,7 @@ def project_list(request):
 def project_create(request):
     if request.method == "POST":
         form = ProjectForm(request.POST)
-        # 1. Initialize task_form immediately for POST
-        task_form = ProjectTaskForm(request.POST) 
-        
+        task_form = ProjectTaskForm(request.POST)
         if form.is_valid():
             p = form.save(commit=False)
             p.created_by = request.user
@@ -474,7 +471,6 @@ def project_create(request):
 
             initial_title = request.POST.get("title", "").strip()
             if initial_title:
-                # 2. Re-initialize with the specific project instance
                 task_form = ProjectTaskForm(request.POST, project=p)
                 if task_form.is_valid():
                     t = task_form.save(commit=False)
@@ -486,18 +482,15 @@ def project_create(request):
     else:
         form = ProjectForm()
         task_form = ProjectTaskForm()
-    
+
     return render(request, "tasks/project_form.html", {
-        "form": form, 
-        "task_form": task_form, 
+        "form": form,
+        "task_form": task_form,
         "title": "New project"
     })
 
 
-<<<<<<< HEAD
-# --- PROJECT DETAIL: handled below with comments and members ---
-=======
-# --- PROJECT DETAIL (inicjalizacja formularza członków – bez request_user) ---
+# --- PROJECT DETAIL: uwzględnia członków i widok z 76acd8e ---
 @never_cache
 @login_required
 def project_detail(request, pk):
@@ -508,19 +501,16 @@ def project_detail(request, pk):
     tasks = p.tasks.all().order_by("status", "-priority", "due_at")
 
     if request.method == "POST":
-        members_form = ProjectMembersForm(request.POST, project=p)  # ← uproszczone
+        members_form = ProjectMembersForm(request.POST, project=p)
         if members_form.is_valid():
             for u in members_form.cleaned_data["members"]:
                 p.members.add(u)
             return redirect("tasks:project_detail", pk=p.pk)
     else:
-        members_form = ProjectMembersForm(project=p)                # ← uproszczone
+        members_form = ProjectMembersForm(project=p)
 
     return render(request, "tasks/project_detail.html",
                   {"project": p, "tasks": tasks, "members_form": members_form})
->>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
-
-
 
 @login_required
 def project_task_create(request, pk):

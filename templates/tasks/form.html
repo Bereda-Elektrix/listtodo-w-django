@@ -4,17 +4,15 @@
   <h2 class="page-title">{{ title }}</h2>
 </div>
 
-<<<<<<< HEAD
+
 <div class="form-card-wide">
   <form method="post" class="task-form">
     {% csrf_token %}
-=======
   <p>{{ form.title.label_tag }} {{ form.title }}</p>
   <p>{{ form.description.label_tag }} {{ form.description }}</p>
   <p>{{ form.due_at.label_tag }} {{ form.due_at }}</p>
   <p>{{ form.priority.label_tag }} {{ form.priority }}</p>
   <p>{{ form.status.label_tag }} {{ form.status }} </p>
->>>>>>> 76acd8e (Poprawiono filtr statusu zadań ('To do', 'In progress', 'Done') i dodany filtr najbliższych zadań (7, 14 dni))
 
     <div class="three-cards-grid">
       <div class="card">
