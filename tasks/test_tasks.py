@@ -32,9 +32,9 @@ class TaskTests(TestCase):
         project = Project.objects.create(name="Counter Project", created_by=self.user)
         project.members.add(self.user)
         
-        Task.objects.create(title="T1", project=project, user=self.user, done=True)
-        Task.objects.create(title="T2", project=project, user=self.user, done=False)
-        Task.objects.create(title="T3", project=project, user=self.user, done=False)
+        Task.objects.create(title="T1", project=project, user=self.user, status="todo")
+        Task.objects.create(title="T2", project=project, user=self.user, status="todo")
+        Task.objects.create(title="T3", project=project, user=self.user, status="completed")
         
         response = self.client.get(reverse('tasks:project_list'))
         p_from_context = [p for p in response.context['projects'] if p.id == project.id][0]

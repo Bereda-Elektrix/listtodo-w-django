@@ -96,15 +96,15 @@ class ProjectTests(TestCase):
     def test_project_list_aggregations(self):
         project = Project.objects.create(name="Agg Test", created_by=self.user)
         project.members.add(self.user)
-        
+
         from tasks.models import Task
-        Task.objects.create(title="Done Task", project=project, user=self.user, done=True)
-        Task.objects.create(title="Open 1", project=project, user=self.user, done=False)
-        Task.objects.create(title="Open 2", project=project, user=self.user, done=False)
-        
+        Task.objects.create(title="Done Task", project=project, user=self.user, status="completed")
+        Task.objects.create(title="Open 1", project=project, user=self.user, status="todo")
+        Task.objects.create(title="Open 2", project=project, user=self.user, status="todo")
+
         response = self.client.get(reverse('tasks:project_list'))
         
         annotated_project = response.context['projects'].get(id=project.id)
-        
+
         self.assertEqual(annotated_project.task_count, 3)
         self.assertEqual(annotated_project.open_count, 2)
