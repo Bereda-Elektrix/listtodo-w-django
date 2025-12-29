@@ -382,13 +382,17 @@ def project_list(request):
     private_flag = request.GET.get("private", "").strip()
 
     projects_qs = (
-            Project.objects.filter(members=request.user)
-            | Project.objects.filter(created_by=request.user)
+    Project.objects.filter(members=request.user)
+    | Project.objects.filter(created_by=request.user)
     ).annotate(
         last_task_update=Max("tasks__updated_at"),
         member_count=Count("members", distinct=True),
         task_count=Count("tasks", distinct=True),
-        open_count=Sum(Case(When(tasks__done=False, then=1), default=0, output_field=IntegerField())),
+        open_count=Count(
+            "tasks", 
+            filter=~Q(tasks__status="completed"), 
+            distinct=True
+        ),
     ).distinct()
 
     if q:
@@ -562,7 +566,7 @@ def project_detail(request, pk):
         return redirect("tasks:project_list")
 
     # tasks in this project (with filters like in Tasks page)
-    tasks = p.tasks.select_related("user").prefetch_related("assignees").order_by("done", "due_at")
+    tasks = p.tasks.select_related("user").prefetch_related("assignees").order_by("status", "due_at")
     component = request.GET.get("component", "").strip()
     sprint = request.GET.get("sprint", "").strip()
     severity = request.GET.get("severity", "").strip()

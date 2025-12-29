@@ -93,8 +93,8 @@ Konfiguracja
 Plik: todo/settings.py (kluczowe fragmenty)
 
 LOGIN_REDIRECT_URL = "tasks:list"
-LOGOUT_REDIRECT_URL = "login"
-LOGIN_URL = "login"
+LOGOUT_REDIRECT_URL = "accounts:login"
+LOGIN_URL = "accounts:login"
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]  # katalog ze statykami (dev)
