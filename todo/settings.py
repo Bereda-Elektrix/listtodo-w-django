@@ -47,6 +47,8 @@ DATABASES = {
 # Zalecane domyślne ID klucza głównego
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+AUTH_USER_MODEL = 'accounts.User' # Tutaj używamy modelu z adresem e-mail
+
 LOGIN_REDIRECT_URL = "tasks:list" 
 LOGOUT_REDIRECT_URL = "accounts:login"
 LOGIN_URL = "accounts:login"
@@ -54,7 +56,13 @@ LOGIN_URL = "accounts:login"
 # Dev: konsola. Prod: SMTP z ENV
 DEBUG = True
 if DEBUG:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    # Email Configuration:
+    EMAIL_HOST = 'smtp.gmail.com'
+    EMAIL_HOST_USER = 'listtodo.pw@gmail.com'
+    EMAIL_HOST_PASSWORD = 'USUNIETO'
+    EMAIL_PORT = 587
+    EMAIL_USE_TLS = True
 else:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")

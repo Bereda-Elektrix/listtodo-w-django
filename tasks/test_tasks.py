@@ -1,13 +1,15 @@
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from tasks.models import Task, Project
+
+User = get_user_model()
 
 class TaskTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username='Test2', password='password123')
-        self.other_user = User.objects.create_user(username='adrian', password='password123')
-        self.client.login(username='Test2', password='password123')
+        self.user = User.objects.create_user(email='test2@example.com', password='password123')
+        self.other_user = User.objects.create_user(email='adrian@example.com', password='password123')
+        self.client.login(email='test2@example.com', password='password123')
 
     def test_delete_task(self):
         task = Task.objects.create(title="To Delete", user=self.user)
@@ -26,7 +28,7 @@ class TaskTests(TestCase):
         url = reverse('tasks:delete', args=[other_task.id])
         
         response = self.client.post(url)
-        self.assertEqual(response.status_code, 403) # HttpResponseForbidden
+        self.assertEqual(response.status_code, 403)
 
     def test_project_list_task_counters(self):
         project = Project.objects.create(name="Counter Project", created_by=self.user)

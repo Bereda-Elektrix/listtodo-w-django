@@ -4,74 +4,49 @@
   <h2 class="page-title">{{ title }}</h2>
 </div>
 
-
 <div class="form-card-wide">
   <form method="post" class="task-form">
     {% csrf_token %}
-  <p>{{ form.title.label_tag }} {{ form.title }}</p>
-  <p>{{ form.description.label_tag }} {{ form.description }}</p>
-  <p>{{ form.due_at.label_tag }} {{ form.due_at }}</p>
-  <p>{{ form.priority.label_tag }} {{ form.priority }}</p>
-  <p>{{ form.status.label_tag }} {{ form.status }} </p>
+
+    {% if form.errors %}
+      <div class="alert alert-danger" style="color: red; margin-bottom: 1rem;">
+        {{ form.non_field_errors }}
+        {% for field in form %}{% if field.errors %}{{ field.label }}: {{ field.errors }}{% endif %}{% endfor %}
+      </div>
+    {% endif %}
 
     <div class="three-cards-grid">
       <div class="card">
         <div class="form-group">{{ form.title.label_tag }} {{ form.title }}</div>
         <div class="form-group">{{ form.description.label_tag }} {{ form.description }}</div>
         <div class="form-group">{{ form.due_at.label_tag }} {{ form.due_at }}</div>
+        <div class="form-group">{{ form.status.label_tag }} {{ form.status }}</div>
       </div>
+
       <div class="card form-right">
         <div class="form-group">{{ form.priority.label_tag }} {{ form.priority }}</div>
         <div class="form-group">{{ form.component.label_tag }} {{ form.component }}</div>
         <div class="form-group">{{ form.sprint.label_tag }} {{ form.sprint }}</div>
-        <div class="form-group checkbox-row">{{ form.done.label_tag }} {{ form.done }}</div>
+        
         {% if form.share_with_others %}
           <div class="form-group checkbox-row">{{ form.share_with_others.label_tag }} {{ form.share_with_others }}</div>
-        {% else %}
-          {% if form.assignees %}
-            <div class="form-group">{{ form.assignees.label_tag }} {{ form.assignees }}</div>
-          {% endif %}
         {% endif %}
       </div>
+
       <div class="card selection-card" id="assignees-card" style="display:none;">
-        <div class="form-group">{{ form.assignees }}</div>
+        <div class="form-group">
+          {{ form.invite_emails.label_tag }}
+          {{ form.invite_emails }}
+          <p class="muted" style="font-size: 0.75rem; margin-top: 5px;">
+            Enter emails separated by commas.
+          </p>
+              <label>Currently Assigned:</label>
+              <div class="assignee-checklist">
+                {{ form.current_assignees }}
+            </div>
+        </div>
       </div>
     </div>
-    <script>
-      (function () {
-        const cb = document.getElementById("id_share_with_others");
-        function sync() {
-          const card = document.getElementById("assignees-card");
-          if (!card) return;
-          card.style.display = cb && cb.checked ? "" : "none";
-        }
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', sync);
-        } else {
-          sync();
-        }
-        if (cb) { cb.addEventListener("change", sync); }
-        const sel = document.getElementById('id_assignees');
-        const titleInput = document.getElementById('id_title');
-        if (titleInput) {
-          const card = document.getElementById("assignees-card");
-          titleInput.addEventListener('focus', function(){ if (card) card.style.display = ""; });
-          titleInput.addEventListener('click', function(){ if (card) card.style.display = ""; });
-        }
-        if (sel) {
-          sel.addEventListener('mousedown', function (e) {
-            e.preventDefault();
-            const t = e.target;
-            if (t && t.tagName && t.tagName.toLowerCase() === 'option') {
-              t.selected = !t.selected;
-              const ev = new Event('change', { bubbles: true });
-              sel.dispatchEvent(ev);
-            }
-          });
-          sel.addEventListener('mousemove', function (e) { e.preventDefault(); });
-        }
-      })();
-    </script>
 
     <div class="actions" style="margin-top: 1.25rem;">
       <button class="btn-outline btn-save" type="submit">Save</button>
@@ -81,4 +56,18 @@
     </div>
   </form>
 </div>
+
+<script>
+  (function () {
+    const cb = document.getElementById("id_share_with_others");
+    const card = document.getElementById("assignees-card");
+    function sync() {
+      if (card) card.style.display = cb && cb.checked ? "" : "none";
+    }
+    if (cb) {
+      cb.addEventListener("change", sync);
+      sync(); // Initial check
+    }
+  })();
+</script>
 {% endblock %}

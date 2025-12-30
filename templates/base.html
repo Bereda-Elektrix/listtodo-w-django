@@ -747,7 +747,7 @@
     /* Back button smaller */
     .btn-back { min-width: 120px; }
     /* Tasks page: wider cards to fit dates and badges comfortably */
-    .tasks-priority-grid { grid-template-columns: repeat(2, minmax(720px, 1fr)); }
+    .tasks-priority-grid { grid-template-columns: repeat(2, minmax(600px, 1fr)); }
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
     @media (min-width: 1600px) { .priority-grid { grid-template-columns: repeat(4, minmax(360px, 1fr)); } }
     /* Compact padding inside priority cards and list items */
@@ -850,6 +850,11 @@
     /* Compact cards for filters and project lists */
     .filter-card { padding: 0.3rem 0.6rem; border-width: 0.5px; }
     .filter-card .form-grid { margin: 0.25rem 0; gap: 0.75rem; }
+    .filter-card {
+    width: 100%; 
+    margin: 2rem auto;
+    padding: 2rem;
+    }
     /* Place keys and buttons on their own full-width row under inputs */
     .filter-card .form-grid .filters-inline { grid-column: 1 / -1; }
     .tasks-filter-card .filters-inline { margin-top: 0 !important; padding-right: 0.75rem; }
@@ -955,7 +960,7 @@
       <div class="nav-links">
         {% with name=request.resolver_match.url_name %}
           {% if user.is_authenticated %}
-            <a href="{% url 'accounts:settings' %}" class="user-greeting">Hello, {{ user.username }}</a>
+            <a href="{% url 'accounts:settings' %}" class="user-greeting">Hello, {{ user.email }}</a>
             <a href="{% url 'tasks:calendar' %}" class="{% if name == 'calendar' %}active{% endif %}">Calendar</a>
             <a href="{% url 'tasks:list' %}?view=content" class="{% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
             <a href="{% url 'tasks:project_list' %}?view=content" class="{% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>

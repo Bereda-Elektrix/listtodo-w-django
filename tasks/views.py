@@ -5,7 +5,6 @@ from django.views.decorators.cache import never_cache
 from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
 from django.http import HttpResponseForbidden
 from django.utils import timezone
-from datetime import timedelta
 
 from .models import Task, Project, TaskComment, ProjectComment
 from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
@@ -14,104 +13,81 @@ from django.utils import timezone
 import calendar
 from datetime import date
 from datetime import datetime
-from django.core.mail import send_mail
+from django.contrib.auth import get_user_model
 
-@login_required
-def email_notification():
-        send_mail(
-            "Task Created",
-            "Here is the message.",
-            "listtodo.pw@gmail.com", # SMTP aplikacji 
-            ["jan.konarski2.stud@pw.edu.pl"], # Odbiorcy
-            fail_silently=False,
-        )
+from django.urls import reverse
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
 def task_list(request):
-    qs = (
-        Task.objects.filter(
-            Q(user=request.user) |
-            Q(assignees=request.user) |
-            Q(project__members=request.user)
-        )
-        .distinct()
-        .order_by("status", "-priority", "due_at")
-    )
+    qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).prefetch_related('assignees', 'project').distinct()
 
-    # Domyślne sortowanie: termin rosnąco, pozycje bez daty na końcu
-    qs = qs.annotate(
-        has_due=Case(When(due_at__isnull=True, then=1), default=0, output_field=IntegerField())
-    ).order_by("has_due", "due_at")
-
-    # Filtry GET: component, sprint, severity
+    q = request.GET.get("q", "").strip()
     component = request.GET.get("component", "").strip()
     sprint = request.GET.get("sprint", "").strip()
-    severity = request.GET.get("severity", "").strip()  # legacy, no longer used in UI
-    query = request.GET.get("q", "").strip()
-    priority = request.GET.get("priority", "").strip()
-    finished_flag = request.GET.get("finished", "").strip()
-    group_flag = request.GET.get("group", "").strip()
-    private_flag = request.GET.get("private", "").strip()
+    priority_filter = request.GET.get("priority", "0").strip()
+    
+    private_flag = request.GET.get("private") == "1"
+    group_flag = request.GET.get("group") == "1"
+    finished_flag = request.GET.get("finished") == "1"
 
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
     if component:
         qs = qs.filter(component__iexact=component)
     if sprint and sprint.isdigit():
         qs = qs.filter(sprint=int(sprint))
-    if severity:
-        qs = qs.filter(severity__iexact=severity)
-    if query:
-        qs = qs.filter(title__icontains=query)
-    if priority and priority.isdigit():
-        val = int(priority)
-        if val in (1, 2, 3, 4):
-            qs = qs.filter(priority=val)
-    if finished_flag == "1":
-        qs = qs.filter(done=True)
-    if group_flag == "1":
+    
+    if priority_filter and priority_filter.isdigit() and priority_filter != "0":
+        qs = qs.filter(priority=int(priority_filter))
+
+    if finished_flag:
+        qs = qs.filter(status="done")
+    if private_flag:
+        qs = qs.filter(project__isnull=True).annotate(num_assignees=Count('assignees')).filter(num_assignees=0)
+    if group_flag:
         qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
-    if private_flag == "1":
-        qs = qs.filter(project__isnull=True).filter(assignees__isnull=True)
 
-    # Lista komponentów do wyboru (distinct z obecnych zadań użytkownika)
-    components = (
-        Task.objects.filter(
-            Q(user=request.user) |
-            Q(assignees=request.user) |
-            Q(project__members=request.user)
-        )
-        .exclude(component="")
-        .values_list("component", flat=True)
-        .distinct()
-        .order_by("component")
-    )
+    qs = qs.order_by("status", "due_at", "-priority")
 
-    priorities_choices = [
-        ("", "— all —"),
-        ("1", "Low"),
-        ("2", "Medium"),
-        ("3", "High"),
-        ("4", "Urgent"),
+    components = Task.objects.filter(
+        Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
+    ).exclude(component="").values_list("component", flat=True).distinct().order_by("component")
+
+    priority_map = [
+        (4, 'Urgent'),
+        (3, 'High'),
+        (2, 'Med'), 
+        (1, 'Low'),
+        (0, 'All')
     ]
+    
+    priority_sections = []
+    for val, label in priority_map:
+        if val == 0:
+            group = qs
+        else:
+            group = qs.filter(priority=val)
+        priority_sections.append((label, group))
 
-    return render(
-        request,
-        "tasks/list.html",
-        {
-            "tasks": qs,
-            # Sekcje w ustalonej kolejności: Urgent, High, Medium, Low
-            "priority_sections": [
-                ("Urgent", qs.filter(priority=4)),
-                ("High", qs.filter(priority=3)),
-                ("Medium", qs.filter(priority=2)),
-                ("Low", qs.filter(priority=1)),
-            ],
-            "filters": {"component": component, "sprint": sprint, "priority": priority, "q": query, "finished": finished_flag, "group": group_flag, "private": private_flag},
-            "components": components,
-            "priorities": priorities_choices,
-        },
-    )
-
+    return render(request, "tasks/list.html", {
+        "priority_sections": priority_sections,
+        "priorities": Task.PRIORITY,
+        "components": components,
+        "filters": {
+            "q": q,
+            "component": component,
+            "sprint": sprint,
+            "priority": priority_filter,
+            "private": private_flag,
+            "group": group_flag,
+            "finished": finished_flag,
+        }
+    })
 
 @login_required
 def calendar_view(request):
@@ -259,23 +235,21 @@ def task_create(request):
     if request.method == "POST":
         form = PersonalTaskForm(request.POST, request_user=request.user)
         if form.is_valid():
-            t = form.save(commit=False)
-            t.user = request.user
-            t.project = None           # to jest zadanie prywatne
-            t.save()
-            form.save_m2m()            # zapis M2M (assignees gdy share_with_others=on)
-            # Po dodaniu pokaż listę zadań (widok treści)
-            from django.urls import reverse
+            task = form.save(commit=False)
+            task.user = request.user 
+            task.save() 
+            form.save_m2m() 
+            
             return redirect(f"{reverse('tasks:list')}?view=content")
     else:
         form = PersonalTaskForm(request_user=request.user)
 
-    from django.urls import reverse
     cancel_url = f"{reverse('tasks:list')}?view=content"
-    return render(request, "tasks/form.html", {"form": form, "title": "Add task", "cancel_url": cancel_url})
-
-
-
+    return render(request, "tasks/form.html", {
+        "form": form, 
+        "title": "Add task", 
+        "cancel_url": cancel_url
+    })
 
 # --- UPDATE (dobierz formę w zależności od typu zadania) ---
 # tasks/views.py
@@ -374,119 +348,44 @@ def task_delete(request, pk):
 
 # ===== PROJEKTY =====
 @never_cache
-@login_required
 def project_list(request):
-    q = request.GET.get("q", "").strip()
-    finished_flag = request.GET.get("finished", "").strip()
-    group_flag = request.GET.get("group", "").strip()
-    private_flag = request.GET.get("private", "").strip()
-
-    projects_qs = (
-    Project.objects.filter(members=request.user)
-    | Project.objects.filter(created_by=request.user)
-    ).annotate(
-        last_task_update=Max("tasks__updated_at"),
-        member_count=Count("members", distinct=True),
-        task_count=Count("tasks", distinct=True),
+    projects = Project.objects.filter(members=request.user).annotate(
+        task_count=Count('tasks', distinct=True), # This helps with aggregating the tasks, verified on tests
         open_count=Count(
-            "tasks", 
-            filter=~Q(tasks__status="completed"), 
+            'tasks',
+            filter=Q(tasks__status__in=['todo', 'in_progress']),
             distinct=True
-        ),
-    ).distinct()
-
-    if q:
-        projects_qs = projects_qs.filter(name__icontains=q)
-    if finished_flag == "1":
-        projects_qs = projects_qs.filter(open_count=0, task_count__gt=0)
-    if group_flag == "1":
-        projects_qs = projects_qs.filter(member_count__gt=1)
-    if private_flag == "1":
-        projects_qs = projects_qs.filter(member_count__lte=1)
-
-    # Order by priority: Urgent -> High -> Medium -> Low
-    severity = request.GET.get("severity", "").strip()
-    priority_map = {"low": 1, "medium": 2, "high": 3, "urgent": 4}
-    if severity in priority_map:
-        projects_qs = projects_qs.filter(priority=priority_map[severity])
-
-    projects = projects_qs.order_by("-priority", "-created_at")
-
-    # components/severities for filter selects
-    components = (
-        Task.objects.filter(
-            Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
         )
-        .exclude(component="")
-        .values_list("component", flat=True)
-        .distinct()
-        .order_by("component")
     )
+    priority_filter = request.GET.get('priority', '0')
+    if priority_filter and priority_filter != '0':
+        projects = projects.filter(priority=priority_filter)
 
-    severities = [
-        ("", "— all —"),
-        ("low", "Low"),
-        ("medium", "Medium"),
-        ("high", "High"),
-        ("urgent", "Urgent"),
-    ]
-
-    # optional: shared tasks (from 76acd8e)
-    shared_tasks = (
-        Task.objects.filter(Q(assignees=request.user) | Q(project__members=request.user))
-        .select_related("project", "user")
-        .prefetch_related("assignees")
-        .order_by("status", "-priority", "due_at")
-    )
-
-    return render(
-        request,
-        "tasks/project_list.html",
-        {
-            "projects": projects,
-            "filters": {
-                "q": q,
-                "finished": finished_flag,
-                "group": group_flag,
-                "private": private_flag,
-                "component": request.GET.get("component", ""),
-                "sprint": request.GET.get("sprint", ""),
-                "severity": request.GET.get("severity", ""),
-            },
-            "components": components,
-            "severities": severities,
-        },
-    )
+    context = {
+        'projects': projects,
+        'priorities': Project.PRIORITY, 
+        'filters': {
+            'priority': priority_filter,
+        }
+    }
+    return render(request, 'tasks/project_list.html', context)
 
 
 @login_required
 def project_create(request):
     if request.method == "POST":
-        form = ProjectForm(request.POST)
-        task_form = ProjectTaskForm(request.POST)
+        form = ProjectForm(request.POST, request_user=request.user)
         if form.is_valid():
             p = form.save(commit=False)
             p.created_by = request.user
             p.save()
-            p.members.add(request.user)
-
-            initial_title = request.POST.get("title", "").strip()
-            if initial_title:
-                task_form = ProjectTaskForm(request.POST, project=p)
-                if task_form.is_valid():
-                    t = task_form.save(commit=False)
-                    t.user = request.user
-                    t.project = p
-                    t.save()
-                    task_form.save_m2m()
+            form.save_m2m()
             return redirect("tasks:project_detail", pk=p.pk)
     else:
-        form = ProjectForm()
-        task_form = ProjectTaskForm()
-
+        form = ProjectForm(request_user=request.user)
+    
     return render(request, "tasks/project_form.html", {
         "form": form,
-        "task_form": task_form,
         "title": "New project"
     })
 
@@ -546,15 +445,15 @@ def project_task_create(request, pk):
 def project_update(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
-        return HttpResponseForbidden("Tylko autor projektu może go edytować.")
+        return HttpResponseForbidden("Only the author can edit this project.")
 
     if request.method == "POST":
-        form = ProjectForm(request.POST, instance=p)
+        form = ProjectForm(request.POST, instance=p, request_user=request.user)
         if form.is_valid():
             form.save()
             return redirect("tasks:project_detail", pk=p.pk)
     else:
-        form = ProjectForm(instance=p)
+        form = ProjectForm(instance=p, request_user=request.user)
     return render(request, "tasks/project_form.html", {"form": form, "title": f"Edit project: {p.name}"})
 
 
@@ -650,57 +549,5 @@ def project_delete(request, pk):
         return redirect(f"{reverse('tasks:project_list')}?view=content")
 
     return render(request, "tasks/project_confirm_delete.html", {"project": p})
-
-
-@login_required
-def task_list(request):
-    qs = Task.objects.filter(
-        Q(user=request.user) |
-        Q(assignees=request.user) |
-        Q(project__members=request.user)
-    ).distinct()
-
-    status_filter = request.GET.get("status")
-
-    if status_filter in ["done", "todo", "in_progress"]:
-        qs = qs.filter(status=status_filter)
-
-    qs = qs.order_by("status", "due_at", "-priority")
-
-    return render(request, "tasks/list.html", {
-        "tasks": qs,
-        "status_filter": status_filter,
-    })
-
-
-@login_required
-def task_list(request):
-    qs = Task.objects.filter(
-        Q(user=request.user) |
-        Q(assignees=request.user) |
-        Q(project__members=request.user)
-    ).distinct()
-
-    status_filter = request.GET.get("status")  # todo, in_progress, done, all
-
-    if status_filter in ["done", "todo", "in_progress"]:
-        qs = qs.filter(status=status_filter)
-
-
-    days_param = request.GET.get("days")
-    days = None
-    if days_param and days_param.isdigit():
-        days = int(days_param)
-        today = timezone.now().date()
-        end_date = today + timedelta(days=days)
-        qs = qs.filter(due_at__date__range=(today, end_date))
-
-    qs = qs.order_by("status", "due_at", "-priority")
-
-    return render(request, "tasks/list.html", {
-        "tasks": qs,
-        "status_filter": status_filter,
-        "days": days_param or "all",
-    })
 
 

@@ -1,24 +1,77 @@
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user
+User = get_user_model() 
 
 class UserAuthTests(TestCase):
+    
     def test_signup_successful(self):
         url = reverse('accounts:signup') 
         data = {
-            'username': 'new_user',
-            'password1': 'securepassword123',
-            'password2': 'securepassword123'
+            'email': 'testuser@gmail.com',
+            'password1': 'password123',
+            'password2': 'password123',
+            'website_url': '',
         }
-        response = self.client.post(url, data)
-        self.assertRedirects(response, reverse('tasks:list'))
-        self.assertTrue(User.objects.filter(username='new_user').exists())
+        response = self.client.post(url, data, follow=True)
+        user_exists = User.objects.filter(email='testuser@gmail.com').exists()
+        if not user_exists and hasattr(response, 'context') and 'form' in response.context:
+            print(f"Form Errors: {response.context['form'].errors}")
+            
+        self.assertTrue(user_exists)
+
+    def test_login_successful(self):
+        email = 'testuser@gmail.com'
+        password = 'password123'
+        User.objects.create_user(email=email, password=password)
+        
+        url = reverse('accounts:login')
+        data = {'username': email, 'password': password}
+        response = self.client.post(url, data, follow=True)
+        
+        self.assertTrue(get_user(self.client).is_authenticated)
+        self.assertEqual(response.status_code, 200)
 
     def test_logout_functionality(self):
-        User.objects.create_user(username='testuser', password='password123')
-        self.client.login(username='testuser', password='password123')
+        email = 'testuser@gmail.com'
+        password = 'password123'
+        User.objects.create_user(email=email, password=password)
+        self.client.login(email=email, password=password)
         
         response = self.client.get(reverse('accounts:logout_get'))
         self.assertRedirects(response, reverse('accounts:login'))
-        from django.contrib.auth import get_user
         self.assertFalse(get_user(self.client).is_authenticated)
+
+    def test_login_invalid_password(self):
+        User.objects.create_user(email='wrong_pass@gmail.com', password='correct_password')
+        url = reverse('accounts:login')
+        data = {'username': 'wrong_pass@gmail.com', 'password': 'wrong_password'}
+        
+        self.client.post(url, data)
+        self.assertFalse(get_user(self.client).is_authenticated)
+    
+    def test_signup_invalid_email(self):
+        url = reverse('accounts:signup')
+        data = {
+            'email': 'not-an-email@invalid-email.bla',
+            'password1': 'password123',
+            'password2': 'password123',
+            'website_url': '',
+        }
+        response = self.client.post(url, data)
+        errors = response.context['form'].errors.get('email')
+        self.assertTrue(any("Invalid email:" in err for err in errors))
+
+    def test_signup_xss_email(self):
+        data = {
+            'email': '<script>alert("xss")</script>@gmail.com',
+            'password1': 'password123',
+            'password2': 'password123',
+            'website_url': '',
+        }
+        response = self.client.post(reverse('accounts:signup'), data)
+        
+        self.assertFalse(User.objects.filter(email__contains='<script>').exists())
+        self.assertEqual(response.status_code, 200) # Reject form when XSS attack is detected
+        self.assertIn('email', response.context['form'].errors)

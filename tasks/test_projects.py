@@ -1,13 +1,15 @@
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from tasks.models import Project
+
+User = get_user_model()
 
 class ProjectTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username='owner', password='password123')
-        self.other_user = User.objects.create_user(username='stranger', password='password123')
-        self.client.login(username='owner', password='password123')
+        self.user = User.objects.create_user(email='owner@example.com', password='password123')
+        self.other_user = User.objects.create_user(email='stranger@example.com', password='password123')
+        self.client.login(email='owner@example.com', password='password123')
 
     def test_create_project(self):
         url = reverse('tasks:project_create')
@@ -38,11 +40,9 @@ class ProjectTests(TestCase):
         other_project = Project.objects.create(name="Secret Project", created_by=self.other_user)
         url = reverse('tasks:project_delete', args=[other_project.id])
         
-        # Test that even looking at the delete page is blocked
         get_response = self.client.get(url)
         self.assertEqual(get_response.status_code, 403)
 
-        # Test POST block
         response = self.client.post(url)
         self.assertEqual(response.status_code, 403) 
         self.assertTrue(Project.objects.filter(id=other_project.id).exists())

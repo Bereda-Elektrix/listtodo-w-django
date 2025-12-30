@@ -28,9 +28,14 @@
         <div class="form-group priority-field">
             <label for="priority">Priority</label>
             <select id="priority" name="priority">
-                <option value=""></option>
-                {% for val,label in priorities %}
-                    <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
+                <option value="0" {% if filters.priority == "0" or not filters.priority %}selected{% endif %}>All</option>
+                
+                {% for val, label in priorities %}
+                    {% if label != "All" %}
+                        <option value="{{ val }}" {% if filters.priority == val|stringformat:"s" %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endif %}
                 {% endfor %}
             </select>
         </div>

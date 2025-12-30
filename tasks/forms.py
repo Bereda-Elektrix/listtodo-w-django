@@ -1,127 +1,131 @@
 # tasks/forms.py
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from .models import Task, Project
+from .utils import send_notification
 
 User = get_user_model()
 DATETIME_INPUT_FORMAT = "%Y-%m-%dT%H:%M"
 
 class PersonalTaskForm(forms.ModelForm):
     due_at = forms.DateTimeField(
-        required=False,
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
-        input_formats=[DATETIME_INPUT_FORMAT],
+        required=True,
+        widget=forms.DateTimeInput(
+            attrs={"type": "datetime-local", "class": "form-control"},
+            format="%Y-%m-%dT%H:%M" 
+        ),
+        input_formats=["%Y-%m-%dT%H:%M"],
     )
-    # NOWE: przełącznik współdzielenia
     share_with_others = forms.BooleanField(required=False, label="Work on this task with others")
-    # Checkboxy dla współwykonawców
-    assignees = forms.ModelMultipleChoiceField(
-        queryset=User.objects.none(),
+    invite_emails = forms.CharField(
         required=False,
-        widget=forms.SelectMultiple(attrs={"size": 6, "class": "select-multi"}),
-        label="Assignees"
+        label="Invite new users (emails)",
+        widget=forms.TextInput(attrs={'placeholder': 'friend@example.com'}),
     )
-
-    def __init__(self, *args, **kwargs):
-        request_user = kwargs.pop("request_user", None)
-        super().__init__(*args, **kwargs)
-
-        qs = User.objects.all()
-        if request_user is not None:
-            qs = qs.exclude(id=request_user.id)   # nie wybieramy samego siebie
-        self.fields["assignees"].queryset = qs
-
-        # ustaw stan checkboxa wg istniejących przypisań
-        inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
-        if inst and inst.assignees.exists():
-            self.fields["share_with_others"].initial = True
-
-    def clean(self):
-        data = super().clean()
-        if not data.get("share_with_others"):
-            # jeśli nie współdzielimy – czyścimy wybory
-            data["assignees"] = []
-        return data
-
-    def save(self, commit=True):
-        inst = super().save(commit=False)
-        inst.project = None
-        if commit:
-            inst.save()
-            if self.cleaned_data.get("share_with_others") and self.cleaned_data.get("assignees"):
-                self.save_m2m()
-            else:
-                inst.assignees.set([])
-        return inst
-
-    def cleaned_state_allows_assignees(self) -> bool:
-        return bool(self.cleaned_data.get("share_with_others")) and bool(self.cleaned_data.get("assignees"))
+    current_assignees = forms.ModelMultipleChoiceField(
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label="Currently Assigned"
+    )
 
     class Meta:
         model = Task
-        # UWAGA: bez pola 'project'
+        fields = ["title", "description", "due_at", "priority", "status", "share_with_others", "current_assignees"]
 
-        fields = ["title", "description", "due_at", "priority", "status",
-          "share_with_others", "assignees"]
-        labels = {
-            "component": "Component",
-            "sprint": "Sprint",
-            "severity": "Priority",
-        }
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-        }
+    def __init__(self, *args, **kwargs):
+        self.request_user = kwargs.pop("request_user", None)
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            # Exclude self from UI list to prevent self-assignment clutter
+            assigned_others = self.instance.assignees.exclude(id=self.request_user.id)
+            self.fields['current_assignees'].queryset = assigned_others
+            self.fields['current_assignees'].initial = assigned_others
+            if assigned_others.exists():
+                self.fields['share_with_others'].initial = True
+        else:
+            self.fields['current_assignees'].queryset = User.objects.none()
 
+    def clean_invite_emails(self):
+        emails_raw = self.cleaned_data.get("invite_emails", "")
+        if not emails_raw: return []
+        email_list = list(set([e.strip().lower() for e in emails_raw.split(",") if e.strip()]))
+        valid_users = []
+        for email in email_list:
+            try:
+                validate_email(email)
+                valid_users.append(User.objects.get(email=email))
+            except (ValidationError, User.DoesNotExist):
+                raise forms.ValidationError(f"User {email} is not registered.")
+        return valid_users
+
+    def save(self, commit=True):
+        inst = super().save(commit=False)
+        def save_m2m_custom():
+            old_assignees = set(inst.assignees.all())
+            # Use sets to automatically prevent "double assignment"
+            selected = set(self.cleaned_data.get("current_assignees", []))
+            invited = set(self.cleaned_data.get("invite_emails", []))
+            all_current = selected | invited
+            
+            if self.request_user:
+                all_current.add(self.request_user)
+
+            added = all_current - old_assignees
+            removed = old_assignees - all_current
+            still_assigned = all_current & old_assignees
+
+            inst.assignees.set(list(all_current))
+            
+            details = {
+                'description': inst.description,
+                'due_at': inst.due_at.strftime("%Y-%m-%d %H:%M") if inst.due_at else "Not set",
+                'priority': inst.get_priority_display()
+            }
+
+            for user in added:
+                if user != self.request_user:
+                    send_notification(f"New Task: {inst.title}", user.email, "You have been assigned to a Task.", inst.title, details)
+
+            for user in still_assigned:
+                if user != self.request_user:
+                    send_notification(f"Task Updated: {inst.title}", user.email, "A task you are assigned to has been updated.", inst.title, details)
+
+            for user in removed:
+                if user != self.request_user:
+                    send_notification(f"Task Unassigned: {inst.title}", user.email, "You have been unassigned from a Task.", inst.title)
+
+        if commit:
+            inst.save()
+            save_m2m_custom()
+        else:
+            self.save_m2m = save_m2m_custom
+        return inst
 
 class ProjectTaskForm(forms.ModelForm):
+    # This restores the missing form causing your ImportError
     due_at = forms.DateTimeField(
         required=False,
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
         input_formats=[DATETIME_INPUT_FORMAT],
     )
-    share_with_others = forms.BooleanField(required=False, label="Work on this task with others")
     assignees = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=False,
         widget=forms.SelectMultiple(attrs={"size": 6, "class": "select-multi"}),
-        label="Assignees"
     )
 
-    def __init__(self, *args, project: Project | None = None, **kwargs):
-        kwargs.pop("request_user", None)  # niepotrzebne tu
+    def __init__(self, *args, project=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assignees"].queryset = User.objects.all()
-        inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
-        if inst and inst.assignees.exists():
-            self.fields["share_with_others"].initial = True
-
-    def clean(self):
-        data = super().clean()
-        if not data.get("share_with_others"):
-            data["assignees"] = []
-        return data
-
-    def cleaned_state_allows_assignees(self) -> bool:
-        return bool(self.cleaned_data.get("share_with_others")) and bool(self.cleaned_data.get("assignees"))
+        if project:
+            # Tasks in a project can only be assigned to project members
+            self.fields["assignees"].queryset = project.members.all()
 
     class Meta:
         model = Task
-        fields = [
-            "title", "description", "due_at", "priority",
-            "status",
-            "component", "sprint", "severity",
-            "assignees"
-        ]
-
-        labels = {
-            "component": "Component",
-            "sprint": "Sprint",
-            "severity": "Priority",
-        }
-
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-        }
+        fields = ["title", "description", "due_at", "priority", "status", "assignees"]
 
 class ProjectForm(forms.ModelForm):
     work_with_others = forms.BooleanField(required=False, label="Work on this project with others")
@@ -130,38 +134,78 @@ class ProjectForm(forms.ModelForm):
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
         input_formats=[DATETIME_INPUT_FORMAT],
     )
-    members = forms.ModelMultipleChoiceField(
-        queryset=User.objects.all(),
+    invite_emails = forms.CharField(
         required=False,
-        widget=forms.SelectMultiple(attrs={"size": 8, "class": "select-multi"}),
-        label="Members"
+        label="Invite new users (emails)",
+        widget=forms.TextInput(attrs={'placeholder': 'friend@example.com'}),
     )
-    def __init__(self, *a, **kw):
-        kw.pop("request_user", None)
-        super().__init__(*a, **kw)
-        inst = self.instance if getattr(self, "instance", None) and self.instance.pk else None
-        if inst and inst.members.exists():
-            self.fields["work_with_others"].initial = True
+    current_members = forms.ModelMultipleChoiceField(
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label="Currently Assigned"
+    )
+
     class Meta:
         model = Project
-        fields = ["name", "description", "due_at", "priority", "done", "members"]
-        labels = {
-            "name": "Title",
-            "description": "Description",
-            "due_at": "Due at",
-            "priority": "Priority",
-            "done": "Done",
-        }
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-        }
+        fields = ["name", "description", "due_at", "priority", "done", "work_with_others", "current_members"]
 
-    def clean(self):
-        data = super().clean()
-        if not data.get("work_with_others"):
-            data["members"] = []
-        return data
+    def __init__(self, *args, **kwargs):
+        self.request_user = kwargs.pop("request_user", None)
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            # Exclude self from the "Currently Assigned" list
+            assigned_others = self.instance.members.exclude(id=self.request_user.id)
+            self.fields['current_members'].queryset = assigned_others
+            self.fields['current_members'].initial = assigned_others
+        else:
+            self.fields['current_members'].queryset = User.objects.none()
 
+    def clean_invite_emails(self):
+        emails_raw = self.cleaned_data.get("invite_emails", "")
+        if not emails_raw: return []
+        email_list = list(set([e.strip().lower() for e in emails_raw.split(",") if e.strip()]))
+        valid_users = []
+        for email in email_list:
+            try:
+                validate_email(email)
+                valid_users.append(User.objects.get(email=email))
+            except (ValidationError, User.DoesNotExist):
+                raise forms.ValidationError(f"Invalid email: {email}")
+        return valid_users
+
+    def save(self, commit=True):
+        inst = super().save(commit=False)
+        def save_m2m_custom():
+            old_members = set(inst.members.all())
+            selected = set(self.cleaned_data.get("current_members", []))
+            invited = set(self.cleaned_data.get("invite_emails", []))
+            all_to_assign = selected | invited
+            
+            if self.request_user:
+                all_to_assign.add(self.request_user)
+
+            added = all_to_assign - old_members
+            removed = old_members - all_to_assign
+
+            inst.work_with_others = self.cleaned_data.get("work_with_others") or len(all_to_assign) > 1
+            inst.members.set(list(all_to_assign))
+            inst.save()
+
+            for user in added:
+                if user != self.request_user:
+                    send_notification(f"Added to Project: {inst.name}", user.email, "You have been assigned to a Project.", inst.name)
+
+            for user in removed:
+                if user != self.request_user:
+                    send_notification(f"Removed: {inst.name}", user.email, "You have been unassigned from a Project.", inst.name)
+
+        if commit:
+            inst.save()
+            save_m2m_custom()
+        else:
+            self.save_m2m = save_m2m_custom
+        return inst
 
 class ProjectMembersForm(forms.ModelForm):
     members = forms.ModelMultipleChoiceField(
