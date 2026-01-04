@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="calendar-page calendar-week">
+  <div class="page-header">
+    <h1 class="page-title">Calendar (week)</h1>
+
+    <div class="page-actions">
+      <a class="btn-outline btn-back" href="?start={{ prev_week_start }}">Prev</a>
+      <a class="btn-outline" href="?start={{ today|date:'Y-m-d' }}">Today</a>
+      <a class="btn" href="?start={{ next_week_start }}">Next</a>
+    </div>
+  </div>
+
+  <div class="card compact-card">
+    <div class="calendar-controls">
+      <div></div>
+      <div class="calendar-header">{{ month_label }}</div>
+      <div></div><div></div><div></div>
+    </div>
+
+    {% comment %} Nagłówki dni tygodnia {% endcomment %}
+    <div class="weekdays-row">
+      <div class="weekday">Mon</div>
+      <div class="weekday">Tue</div>
+      <div class="weekday">Wed</div>
+      <div class="weekday">Thu</div>
+      <div class="weekday">Fri</div>
+      <div class="weekday">Sat</div>
+      <div class="weekday">Sun</div>
+    </div>
+
+    <div class="calendar-grid">
+      {% for week in weeks %}
+        {% for d in week %}
+          <div class="day-cell calendar-day {% if d.is_today %}today{% endif %} {% if d.count and d.count > 0 %}has-tasks{% endif %}">
+            <div class="day-head">
+              <span class="date">{{ d.date|date:"d" }}</span>
+              {% if d.count and d.count > 0 %}
+                <span class="task-count">{{ d.count }}</span>
+              {% endif %}
+            </div>
+
+            <div class="calendar-items">
+              {# Projekty #}
+              {% for p in d.projects %}
+                <a class="calendar-item item-project {% if p.priority %}priority-{{ p.priority }}{% endif %}"
+                   href="{% url 'tasks:project_detail' p.pk %}">
+                  📁 {{ p.name }}
+                </a>
+              {% endfor %}
+
+              {# Taski #}
+              {% for t in d.tasks %}
+                <a class="calendar-item item-task {% if t.priority %}priority-{{ t.priority }}{% endif %}"
+                   href="{% url 'tasks:detail' t.pk %}">
+                  {{ t.title }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

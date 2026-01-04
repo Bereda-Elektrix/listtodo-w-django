@@ -520,6 +520,35 @@
       line-height: 1.4;
       margin-left: 0.5rem;
     }
+    .export-wrapper {
+  position: relative;
+}
+
+.export-menu {
+  display: none;
+  position: absolute;
+  top: 110%;
+  right: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  z-index: 2000;
+  min-width: 140px;
+}
+
+.export-menu a {
+  display: block;
+  padding: 0.6rem 1rem;
+  text-decoration: none;
+  color: var(--dark);
+  font-size: 0.95rem;
+}
+
+.export-menu a:hover {
+  background: var(--primary-light);
+}
 
     .actions { display: flex; gap: 0.75rem; align-items: center; }
     .actions > * { flex: 1 1 0; min-width: 0; }
@@ -973,7 +1002,7 @@
       </div>
     </div>
   </nav>
-
+  
   <div class="container {% with name=request.resolver_match.url_name %}{% if name == 'project_list' %}project-page{% endif %}{% endwith %}">
     {% with name=request.resolver_match.url_name %}
       {% if name == 'list' or name == 'project_list' %}
@@ -1044,5 +1073,20 @@
       <span>© {% now "Y" %} ListToDo</span>
     </div>
   </footer>
+  <script>
+function toggleExport() {
+  const menu = document.getElementById("export-menu");
+  menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+document.addEventListener("click", function (e) {
+  const wrapper = document.querySelector(".export-wrapper");
+  if (!wrapper || !wrapper.contains(e.target)) {
+    const menu = document.getElementById("export-menu");
+    if (menu) menu.style.display = "none";
+  }
+});
+</script>
+
 </body>
 </html>

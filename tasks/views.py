@@ -1,11 +1,16 @@
 # tasks/views.py
+from http.client import HTTPResponse
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
 from django.http import HttpResponseForbidden
 from django.utils import timezone
-
+import csv
+import io
+from django.utils.dateparse import parse_datetime
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
 from .models import Task, Project, TaskComment, ProjectComment
 from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
 
@@ -16,7 +21,7 @@ from datetime import datetime
 from django.contrib.auth import get_user_model
 
 from django.urls import reverse
-
+User = get_user_model()
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
 def task_list(request):
@@ -105,10 +110,36 @@ def task_list(request):
             group = qs.filter(priority=val)
         priority_sections.append((label, group))
 
+    base_done = Task.objects.filter(
+    Q(user=request.user) | Q(assignees=request.user),
+    status="done",
+    sprint__isnull=False
+)
+
+    sprints_breakdown = list(
+    base_done.values("sprint")
+    .annotate(done_tasks=Count("id"))
+    .order_by("-sprint")
+)
+
+    done_total = base_done.count()
+    sprints_done = len(sprints_breakdown)
+
+    max_done = max([r["done_tasks"] for r in sprints_breakdown], default=1)
+    for r in sprints_breakdown:
+        r["pct"] = min(100, int(round(r["done_tasks"] * 100 / max_done)))
+
+
+
+
+
     return render(request, "tasks/list.html", {
         "priority_sections": priority_sections,
         "priorities": Task.PRIORITY,
         "components": components,
+        "done_total": done_total,
+        "sprints_done": sprints_done,
+        "sprints_breakdown": sprints_breakdown,
         "filters": {
             "q": q,
             "component": component,
@@ -123,6 +154,8 @@ def task_list(request):
             # "finished": finished_flag,
         }
     })
+
+
 
 @login_required
 def calendar_view(request):
@@ -323,12 +356,10 @@ def task_update(request, pk):
                 for u in form.cleaned_data.get("assignees", []):
                     t.project.members.add(u)
             # Po edycji wróć do listy zadań (widok treści)
-            from django.urls import reverse
             return redirect(f"{reverse('tasks:list')}?view=content")
     else:
         form = FormClass(instance=t, **form_kwargs)
 
-    from django.urls import reverse
     cancel_url = reverse("tasks:project_detail", args=[t.project.pk]) if t.project else f"{reverse('tasks:list')}?view=content"
     return render(request, "tasks/form.html", {"form": form, "title": "Edit task", "cancel_url": cancel_url})
 
@@ -375,7 +406,6 @@ def task_delete(request, pk):
 
     if request.method == "POST":
         t.delete()
-        from django.urls import reverse
         return redirect(f"{reverse('tasks:list')}?view=content")
 
     return render(request, "tasks/confirm_delete.html", {"task": t})
@@ -400,7 +430,7 @@ def project_list(request):
         'projects': projects,
         'priorities': Project.PRIORITY, 
         'filters': {
-            'priority': priority_filter,
+        'priority': priority_filter,
         }
     }
     return render(request, 'tasks/project_list.html', context)
@@ -423,6 +453,63 @@ def project_create(request):
         "form": form,
         "title": "New project"
     })
+
+
+@login_required
+def tasks_export_csv(request):
+    # opcjonalnie: export tylko dla jednego projektu
+    # /export/csv/?project_id=123
+    project_id = request.GET.get("project_id")
+
+    qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user) |
+        Q(project__created_by=request.user)
+    ).select_related("project").prefetch_related("assignees").distinct()
+
+    if project_id:
+        # project_id="0" lub brak => wszystkie
+        if project_id.isdigit():
+            qs = qs.filter(project_id=int(project_id))
+
+    qs = qs.order_by("project_id", "status", "due_at", "-priority")
+
+    response = HTTPResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="tasks_export.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "id", "title", "description", "due_at", "priority", "status",
+        "component", "sprint", "project_id", "project_name", "assignees"
+    ])
+
+    for t in qs:
+        assignees = ", ".join(t.assignees.values_list("email", flat=True))
+        writer.writerow([
+            t.id,
+            t.title,
+            t.description or "",
+            t.due_at.isoformat() if t.due_at else "",
+            t.priority,
+            t.status,
+            t.component or "",
+            t.sprint if t.sprint is not None else "",
+            t.project_id or "",
+            t.project.name if t.project else "",
+            assignees,
+        ])
+
+    return response
+
+
+@login_required
+def tasks_export_pdf(request):
+    qs = Task.objects.filter(
+        Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
+    ).distinct().order_by("status", "due_at", "-priority")
+
+    return render(request, "tasks/export_pdf.html", {"tasks": qs})
 
 
 # --- PROJECT DETAIL: uwzględnia członków i widok z 76acd8e ---
@@ -470,8 +557,6 @@ def project_task_create(request, pk):
             return redirect("tasks:project_detail", pk=p.pk)
     else:
         form = ProjectTaskForm(project=p)
-
-    from django.urls import reverse
     cancel_url = reverse("tasks:project_detail", args=[p.pk])
     return render(request, "tasks/form.html", {"form": form, "title": f"New task in: {p.name}", "cancel_url": cancel_url})
 
@@ -526,7 +611,6 @@ def project_detail(request, pk):
             cform = ProjectCommentForm(request.POST)
             if cform.is_valid():
                 ProjectComment.objects.create(project=p, author=request.user, content=cform.cleaned_data["content"])
-                from django.urls import reverse
                 return redirect(f"{reverse('tasks:project_detail', args=[p.pk])}?section=comments")
             members_form = ProjectMembersForm(project=p)
         else:
@@ -580,9 +664,15 @@ def project_delete(request, pk):
 
     if request.method == "POST":
         p.delete()
-        from django.urls import reverse
         return redirect(f"{reverse('tasks:project_list')}?view=content")
 
     return render(request, "tasks/project_confirm_delete.html", {"project": p})
 
 
+def _user_tasks_qs(request):
+    return (
+        Task.objects.filter(Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user))
+        .prefetch_related("assignees", "project")
+        .distinct()
+        .order_by("status", "due_at", "-priority")
+    )

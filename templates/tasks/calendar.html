@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="calendar-page">
+  <div class="page-header">
+    <h1 class="page-title">Calendar</h1>
+
+    <div class="page-actions">
+      <a class="btn-outline btn-back" href="?month={{ prev_month }}&year={{ prev_year }}">Prev</a>
+      <a class="btn-outline" href="?month={{ today.month }}&year={{ today.year }}">Today</a>
+      <a class="btn" href="?month={{ next_month }}&year={{ next_year }}">Next</a>
+
+      <a class="btn-outline" href="{% url 'tasks:calendar_week' %}?start={{ month_start }}">Week</a>
+    </div>
+  </div>
+
+  <div class="card compact-card">
+    <div class="calendar-controls">
+      <div></div>
+      <div class="calendar-header">{{ month_label }}</div>
+      <div></div><div></div><div></div>
+    </div>
+
+    <div class="weekdays-row">
+      <div class="weekday">Mon</div>
+      <div class="weekday">Tue</div>
+      <div class="weekday">Wed</div>
+      <div class="weekday">Thu</div>
+      <div class="weekday">Fri</div>
+      <div class="weekday">Sat</div>
+      <div class="weekday">Sun</div>
+    </div>
+
+    <div class="calendar-grid">
+      {% for week in weeks %}
+        {% for d in week %}
+          {% if d %}
+            <div class="day-cell calendar-day {% if d.is_today %}today{% endif %} {% if d.count and d.count > 0 %}has-tasks{% endif %}">
+              <div class="day-head">
+                <span class="date">{{ d.date|date:"d" }}</span>
+
+                {% if d.count and d.count > 0 %}
+                  <span class="task-count">{{ d.count }}</span>
+                {% endif %}
+              </div>
+
+              <div class="calendar-items">
+                {# projekty #}
+                {% for p in d.projects %}
+                  <a class="calendar-item item-project
+                            {% if p.priority == 1 %}priority-low
+                            {% elif p.priority == 2 %}priority-med
+                            {% elif p.priority == 3 %}priority-high
+                            {% elif p.priority == 4 %}priority-urgent
+                            {% endif %}"
+                     href="{% url 'tasks:project_detail' p.pk %}">
+                    📁 {{ p.name }}
+                  </a>
+                {% endfor %}
+
+                {# taski #}
+                {% for t in d.tasks %}
+                  <a class="calendar-item item-task
+                            {% if t.priority == 1 %}priority-low
+                            {% elif t.priority == 2 %}priority-med
+                            {% elif t.priority == 3 %}priority-high
+                            {% elif t.priority == 4 %}priority-urgent
+                            {% endif %}"
+                     href="{% url 'tasks:detail' t.pk %}">
+                    {{ t.title }}
+                  </a>
+                {% endfor %}
+              </div>
+            </div>
+          {% else %}
+            <div class="day-cell day-empty"></div>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

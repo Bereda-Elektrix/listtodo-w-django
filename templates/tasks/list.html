@@ -1,9 +1,27 @@
 {% extends "base.html" %}{% load tz %}{% block content %}
 
-<div class="page-header tasks-page-header">
-    <h2 class="page-title">Tasks</h2>
-    <a href="{% url 'tasks:create' %}" class="btn add-task-btn">Add task</a>
+<div class="page-actions">
+  <div class="export-wrapper" style="position: relative;">
+    <button type="button" class="btn-outline" onclick="toggleExport()">
+      Export ▾
+    </button>
+
+    <div id="export-menu"
+         style="display:none; position:absolute; right:0; top:110%; background:white; border:1px solid var(--border); border-radius:10px; box-shadow: var(--shadow-md); min-width:160px; z-index:2000; overflow:hidden;">
+      <a href="{% url 'tasks:export_csv' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">
+        Export CSV
+      </a>
+      <a href="{% url 'tasks:export_pdf' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">
+        Export PDF
+      </a>
+    </div>
+  </div>
+
+  <a href="{% url 'tasks:create' %}" class="btn add-task-btn">Add task</a>
 </div>
+
+
+
 
 <div class="card filter-card tasks-filter-card">
     <form method="get" class="form-grid" style="margin-bottom: 0.5rem;">
@@ -83,6 +101,62 @@
         </div>
     </form>
 </div>
+{% if request.GET.view %}
+  <div class="stats" style="margin-top: 1rem;">
+    <div class="stat-card">
+      <span class="stat-number">{{ done_total }}</span>
+      <span class="stat-label">Tasks finished</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number">{{ sprints_done }}</span>
+      <span class="stat-label">Sprints with finished tasks</span>
+    </div>
+  </div>
+
+  <details class="card compact-card" style="margin-top: 1rem;" open>
+    <summary style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; padding:0.25rem 0.5rem;">
+      <span style="font-size:1.25rem; font-weight:700;">Your sprint progress</span>
+      <span class="badge" style="margin-left:0;">{{ sprints_done }}</span>
+    </summary>
+
+    <div style="margin-top:0.75rem;">
+      <ul class="list">
+        {% for row in sprints_breakdown %}
+          <li class="list-item" style="align-items: center;">
+            <div style="flex:1; min-width:0;">
+              <strong>Sprint {{ row.sprint }}</strong>
+
+              <div style="margin-top: 0.35rem; background: var(--border); border-radius: 999px; height: 10px; overflow:hidden;">
+                <div style="height: 100%; width: {{ row.pct }}%; max-width: 100%; background: var(--primary);"></div>
+              </div>
+
+              <div class="item-meta" style="margin-top: 0.25rem;">
+                {{ row.done_tasks }} finished tasks
+              </div>
+            </div>
+
+            <div class="item-meta" style="white-space: nowrap;">
+              {% if row.done_tasks >= 10 %}
+                <span class="badge badge-finished">Strong</span>
+              {% elif row.done_tasks >= 5 %}
+                <span class="badge badge-group">Good</span>
+              {% else %}
+                <span class="badge badge-private">Light</span>
+              {% endif %}
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-item"><span class="item-meta">No finished sprints yet.</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </details>
+{% endif %}
+
+
+
+<!-- Lista zadań z priorytetami -->
+<div class="tasks-section">
 
 <!-- Lista zadań z priorytetami -->
 <div class="tasks-section">

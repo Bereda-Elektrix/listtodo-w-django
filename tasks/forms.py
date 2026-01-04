@@ -33,7 +33,12 @@ class PersonalTaskForm(forms.ModelForm):
 
     class Meta:
         model = Task
-        fields = ["title", "description", "due_at", "priority", "status", "share_with_others", "current_assignees"]
+        fields = [
+            "title", "description", "due_at",
+            "component", "sprint",
+            "priority", "status",
+            "share_with_others", "current_assignees"
+        ]
 
     def __init__(self, *args, **kwargs):
         self.request_user = kwargs.pop("request_user", None)
@@ -125,7 +130,12 @@ class ProjectTaskForm(forms.ModelForm):
 
     class Meta:
         model = Task
-        fields = ["title", "description", "due_at", "priority", "status", "assignees"]
+        fields = [
+            "title", "description", "due_at",
+            "component", "sprint",
+            "priority", "status",
+            "assignees"
+        ]
 
 class ProjectForm(forms.ModelForm):
     work_with_others = forms.BooleanField(required=False, label="Work on this project with others")
