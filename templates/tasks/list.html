@@ -1,29 +1,24 @@
-{% extends "base.html" %}{% load tz %}{% block content %}
+{% extends "base.html" %}
+{% load tz %}
+{% block content %}
 
 <div class="page-actions">
   <div class="export-wrapper" style="position: relative;">
-    <button type="button" class="btn-outline" onclick="toggleExport()">
-      Export ▾
-    </button>
+    <button type="button" class="btn-outline" onclick="toggleExport()">Export ▾</button>
 
     <div id="export-menu"
          style="display:none; position:absolute; right:0; top:110%; background:white; border:1px solid var(--border); border-radius:10px; box-shadow: var(--shadow-md); min-width:160px; z-index:2000; overflow:hidden;">
-      <a href="{% url 'tasks:export_csv' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">
-        Export CSV
-      </a>
-      <a href="{% url 'tasks:export_pdf' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">
-        Export PDF
-      </a>
+      <a href="{% url 'tasks:export_csv' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">Export CSV</a>
+      <a href="{% url 'tasks:export_pdf' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">Export PDF</a>
     </div>
   </div>
 
   <a href="{% url 'tasks:create' %}" class="btn add-task-btn">Add task</a>
 </div>
 
-
-
-
+<!-- FILTERS -->
 <div class="card filter-card tasks-filter-card">
+<<<<<<< HEAD
     <form method="get" class="form-grid" style="margin-bottom: 0.5rem;">
         <input type="hidden" name="view" value="content" />
         <div class="form-group">
@@ -100,9 +95,74 @@
             </div>
         </div>
     </form>
+=======
+  <form method="get" class="form-grid tasks-filter-grid">
+    <input type="hidden" name="view" value="content" />
+
+    <div class="form-group">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="text" placeholder="Search tasks..." value="{{ filters.q }}" class="search-input" />
+    </div>
+
+    <div class="form-group">
+      <label for="component">Component</label>
+      <select id="component" name="component">
+        <option value=""></option>
+        {% for c in components %}
+          <option value="{{ c }}" {% if filters.component == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="sprint">Sprint</label>
+      <input id="sprint" name="sprint" type="number" min="1" placeholder="e.g. 12" value="{{ filters.sprint }}" />
+    </div>
+
+    <div class="form-group priority-field">
+      <label for="priority">Priority</label>
+      <select id="priority" name="priority">
+        <option value="0" {% if filters.priority == "0" or not filters.priority %}selected{% endif %}>All</option>
+        {% for val, label in priorities %}
+          {% if label != "All" %}
+            <option value="{{ val }}" {% if filters.priority == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filters-inline tasks-filters-inline">
+      <div class="keys">
+        <strong>Keys:</strong>
+
+        <label class="key-item" for="private">
+          <input type="checkbox" id="private" name="private" value="1" {% if filters.private %}checked{% endif %} />
+          <span class="badge badge-private">Private</span>
+        </label>
+
+        <label class="key-item" for="group">
+          <input type="checkbox" id="group" name="group" value="1" {% if filters.group %}checked{% endif %} />
+          <span class="badge badge-group">Group</span>
+        </label>
+
+        <label class="key-item" for="finished">
+          <input type="checkbox" id="finished" name="finished" value="1" {% if filters.finished %}checked{% endif %} />
+          <span class="badge badge-finished">Finished</span>
+        </label>
+      </div>
+
+      <div class="actions filter-actions tasks-filters-actions">
+        <button class="btn-outline" type="submit">Filter</button>
+        <a class="btn-outline btn-clear-link" href="{% url 'tasks:list' %}?view=content">Clear</a>
+      </div>
+    </div>
+  </form>
+>>>>>>> 09fa3a5 (poprawa wyglądu)
 </div>
+
 {% if request.GET.view %}
-  <div class="stats" style="margin-top: 1rem;">
+  <!-- STATS -->
+  <div class="stats tasks-stats">
     <div class="stat-card">
       <span class="stat-number">{{ done_total }}</span>
       <span class="stat-label">Tasks finished</span>
@@ -113,29 +173,28 @@
     </div>
   </div>
 
-  <details class="card compact-card" style="margin-top: 1rem;" open>
-    <summary style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; padding:0.25rem 0.5rem;">
-      <span style="font-size:1.25rem; font-weight:700;">Your sprint progress</span>
-      <span class="badge" style="margin-left:0;">{{ sprints_done }}</span>
+  <!-- SPRINT PROGRESS -->
+  <details class="card compact-card tasks-sprint-card" open>
+    <summary class="tasks-sprint-summary">
+      <span class="tasks-sprint-title">Your sprint progress</span>
+      <span class="badge">{{ sprints_done }}</span>
     </summary>
 
-    <div style="margin-top:0.75rem;">
+    <div class="tasks-sprint-body">
       <ul class="list">
         {% for row in sprints_breakdown %}
-          <li class="list-item" style="align-items: center;">
-            <div style="flex:1; min-width:0;">
+          <li class="list-item tasks-sprint-row">
+            <div class="tasks-sprint-left">
               <strong>Sprint {{ row.sprint }}</strong>
 
-              <div style="margin-top: 0.35rem; background: var(--border); border-radius: 999px; height: 10px; overflow:hidden;">
-                <div style="height: 100%; width: {{ row.pct }}%; max-width: 100%; background: var(--primary);"></div>
+              <div class="tasks-progress-track">
+                <div class="tasks-progress-bar" style="width: {{ row.pct }}%;"></div>
               </div>
 
-              <div class="item-meta" style="margin-top: 0.25rem;">
-                {{ row.done_tasks }} finished tasks
-              </div>
+              <div class="item-meta">{{ row.done_tasks }} finished tasks</div>
             </div>
 
-            <div class="item-meta" style="white-space: nowrap;">
+            <div class="item-meta tasks-sprint-right">
               {% if row.done_tasks >= 10 %}
                 <span class="badge badge-finished">Strong</span>
               {% elif row.done_tasks >= 5 %}
@@ -153,11 +212,75 @@
   </details>
 {% endif %}
 
-
-
-<!-- Lista zadań z priorytetami -->
+<!-- KANBAN BOARD -->
 <div class="tasks-section">
+  <div class="board-scroller">
+    <div class="priority-grid tasks-priority-grid">
 
+      {% for label, group in priority_sections %}
+        <div class="card
+          {% if label == 'Urgent' %}section-urgent
+          {% elif label == 'High' %}section-high
+          {% elif label == 'Medium' %}section-medium
+          {% else %}section-low{% endif %}">
+
+          <div class="list-header">
+            <h3>{{ label }}</h3>
+          </div>
+
+          <div class="tasks-col-body">
+            <ul class="tasks-list">
+              {% for t in group %}
+                <li class="list-item" data-task-id="{{ t.id }}">
+                  <div class="list-item-main">
+                    <div class="item-header">
+                      <div class="item-title">
+                        <a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a>
+                      </div>
+                      <div class="item-actions">
+                        <a class="btn-link" href="{% url 'tasks:update' t.pk %}">Edit</a>
+                        <a class="btn-link" href="{% url 'tasks:delete' t.pk %}">Delete</a>
+                      </div>
+                    </div>
+
+                    <div class="item-footer">
+                      <div class="dates">
+                        {% timezone "Europe/Warsaw" %}
+                          <div class="dates-line">
+                            <span>due: {% if t.due_at %}{{ t.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}</span>
+                            <span>updated: {% if t.updated_at %}{{ t.updated_at|date:"d-m, H:i" }}{% else %}—{% endif %}</span>
+                          </div>
+                        {% endtimezone %}
+
+                        <div class="meta-badges">
+                          {% if t.component %}<span class="component-text">{{ t.component }}</span>{% endif %}
+                          {% if t.sprint %}<span class="badge">Sprint {{ t.sprint }}</span>{% endif %}
+                        </div>
+                      </div>
+
+                      <div class="status-right">
+                        {% if t.done %}
+                          <span class="badge badge-finished">Finished</span>
+                        {% endif %}
+                        {% if t.project or t.assignees.all %}
+                          <span class="badge badge-group">Group</span>
+                        {% else %}
+                          <span class="badge badge-private">Private</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              {% empty %}
+                <li class="list-item empty"><span class="muted">No tasks</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+
+        </div>
+      {% endfor %}
+
+<<<<<<< HEAD
 <!-- Lista zadań z priorytetami -->
 <div class="tasks-section">
     <div class="priority-grid tasks-priority-grid" style="margin-top:1rem;">
@@ -203,7 +326,10 @@
                 </ul>
             </div>
         {% endfor %}
+=======
+>>>>>>> 09fa3a5 (poprawa wyglądu)
     </div>
+  </div>
 </div>
 
 {% if filters.show_done and filters.done_tasks %}
