@@ -1,4 +1,5 @@
 # tasks/views.py
+<<<<<<< HEAD
 import calendar
 import csv
 import io
@@ -15,6 +16,31 @@ from django.http import (
     JsonResponse,
 )
 from django.shortcuts import get_object_or_404, redirect, render
+=======
+from django.http import HttpResponse
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.cache import never_cache
+from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
+from django.http import HttpResponseForbidden
+from django.utils import timezone
+import csv
+import io
+from django.utils.dateparse import parse_datetime
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
+from .models import Task, Project, TaskComment, ProjectComment
+from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
+import json
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.utils import timezone
+import calendar
+from datetime import date
+from datetime import datetime
+from django.contrib.auth import get_user_model
+from django.http import JsonResponse, HttpResponseBadRequest
+>>>>>>> 09fa3a5b (poprawa wyglądu)
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -675,6 +701,11 @@ def tasks_export_csv(request):
     if project_id and project_id.isdigit():
         qs = qs.filter(project_id=int(project_id))
 
+<<<<<<< HEAD
+=======
+    qs = qs.order_by("project_id", "status", "due_at", "-priority")
+
+>>>>>>> 09fa3a5b (poprawa wyglądu)
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="tasks_export.csv"'
 
@@ -702,6 +733,47 @@ def tasks_export_csv(request):
 
     return response
 
+@login_required
+@require_POST
+def task_move(request):
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        task_id = int(data.get("task_id"))
+        new_priority = int(data.get("priority"))
+        new_index = int(data.get("index"))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON payload")
+
+    # zabezpieczenie: user może ruszać tylko swoje taski (albo assigned w grupie, jeśli chcesz)
+    try:
+        task = Task.objects.get(id=task_id, user=request.user)
+    except Task.DoesNotExist:
+        return JsonResponse({"ok": False, "error": "Task not found"}, status=404)
+
+    # pobierz taski w docelowej kolumnie (priority) w kolejności position
+    qs = list(Task.objects.filter(user=request.user, priority=new_priority).order_by("position", "id"))
+
+    # jeśli task był już w tej kolumnie, wyjmij go z listy
+    qs = [t for t in qs if t.id != task.id]
+
+    # wstaw w nowe miejsce (index może być poza zakresem, więc clamp)
+    if new_index < 0:
+        new_index = 0
+    if new_index > len(qs):
+        new_index = len(qs)
+
+    qs.insert(new_index, task)
+
+    # ustaw nową kolumnę i przepisz pozycje wszystkim w tej kolumnie
+    for i, t in enumerate(qs):
+        if t.id == task.id:
+            t.priority = new_priority
+        if t.position != i:
+            t.position = i
+
+    Task.objects.bulk_update(qs, ["priority", "position"])
+
+    return JsonResponse({"ok": True})
 
 @login_required
 def tasks_export_pdf(request):

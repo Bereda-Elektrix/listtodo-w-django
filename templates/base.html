@@ -398,6 +398,140 @@
       grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr;
       gap: 12px;
     }
+.tasks-filter-grid{
+  margin-bottom: 0.5rem;
+  display:grid;
+  grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr;
+  gap: 12px;
+}
+
+.tasks-filters-inline{
+  grid-column: 1 / -1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 12px;
+  flex-wrap:wrap;
+  margin-top: 0.25rem;
+}
+
+.tasks-filters-actions{
+  min-width: 280px;
+  display:flex;
+  gap: 10px;
+  justify-content:flex-end;
+}
+
+.tasks-stats{
+  margin-top: 1rem;
+}
+
+.tasks-sprint-card{
+  margin-top: 1rem;
+}
+
+.tasks-sprint-summary{
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 0.25rem 0.5rem;
+}
+
+.tasks-sprint-title{
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.tasks-sprint-body{
+  margin-top: 0.75rem;
+}
+
+.tasks-sprint-row{
+  align-items:center;
+}
+
+.tasks-sprint-left{
+  flex:1;
+  min-width:0;
+}
+
+.tasks-sprint-right{
+  white-space:nowrap;
+}
+
+.tasks-progress-track{
+  margin-top: 0.35rem;
+  background: var(--border);
+  border-radius: 999px;
+  height: 10px;
+  overflow:hidden;
+}
+
+.tasks-progress-bar{
+  height: 100%;
+  max-width: 100%;
+  background: var(--primary);
+}
+
+
+
+.tasks-priority-grid .card{
+  display:flex;
+  flex-direction:column;
+  min-height: 420px;
+}
+
+.tasks-priority-grid .list-header{
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  padding-bottom: 8px;
+}
+
+.tasks-col-body{
+  max-height: 520px;
+  overflow:auto;
+  padding-right: 6px;
+}
+
+.dates-line{
+  display:flex;
+  gap: 10px;
+  flex-wrap:wrap;
+}
+
+.meta-badges{
+  margin-top: 6px;
+  display:flex;
+  flex-wrap:wrap;
+  gap: 6px;
+}
+
+.tasks-list .empty{
+  padding: 10px 12px;
+  opacity: .7;
+}
+
+@media (max-width: 900px){
+  .tasks-filter-grid{
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tasks-filters-actions{
+    min-width: auto;
+    width: 100%;
+    justify-content:flex-start;
+  }
+
+ 
+
+  .tasks-col-body{
+    max-height: none;
+  }
+}
 
     .tasks-filters-inline{
       grid-column: 1 / -1;
@@ -549,7 +683,7 @@
     }
     .list-item:last-child { border-bottom: none; }
 
-    /* ZMIANA: było #4b5563 na sztywno */
+    
     .item-meta {
       color: var(--text-muted);
       font-size: 0.95rem;
@@ -580,7 +714,7 @@
       color: var(--dark);
       font-size: 0.95rem;
     }
-    /* ===== Kanban columns: collapse/expand ===== */
+    
   .tasks-priority-grid .card{
     position: relative;
   }
@@ -926,6 +1060,11 @@
     .footer .container { max-width: 1600px; margin: 0 auto; }
     .btn-back { min-width: 120px; }
 
+
+
+    /* Tasks page: wider cards to fit dates and badges comfortably */
+   
+
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
     @media (min-width: 1600px) { .priority-grid { grid-template-columns: repeat(4, minmax(360px, 1fr)); } }
 
@@ -1099,6 +1238,7 @@
     .projects-card .list-item > div { width: 100%; }
     .projects-card .list-item a { display: block; width: 100%; padding: 0.25rem 0; }
 
+
     .board-scroller{
       overflow-x: auto;
       overflow-y: hidden;
@@ -1184,6 +1324,99 @@
     margin-left: auto;
     margin-right: auto;
     }
+
+    
+    .filter-card label,
+    .filter-card input,
+    .filter-card select { color: #4b5563; }
+    .board-scroller{
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-left: 16px;        /* fix: nie ucina pierwszej kolumny (Urgent) */
+  padding-right: 16px;
+  padding-bottom: 12px;      /* miejsce na pasek scrolla */
+  scroll-padding-left: 16px; /* jeszcze pewniej */
+}
+
+/* sam grid kolumn */
+.priority-grid.tasks-priority-grid{
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+
+  /* żeby grid nie "ściskał się" bez sensu i wymuszał poziomy scroll */
+  min-width: max-content;
+}
+
+/* pojedyncza kolumna */
+.priority-grid.tasks-priority-grid > .card{
+  min-width: 300px;       /* szerokość kolumny */
+  height: 520px;          /* stała wysokość jak Trello */
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  background: #f9fafb;
+}
+
+/* nagłówek kolumny */
+.priority-grid.tasks-priority-grid .list-header{
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: inherit;
+  padding: 6px 0 10px;
+}
+
+/* scroll tylko listy zadań w kolumnie */
+.priority-grid.tasks-priority-grid .tasks-col-body{
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: none !important;
+  padding-right: 6px;
+}
+
+/* “karty” zadań w stylu Trello */
+.priority-grid.tasks-priority-grid .tasks-list{
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.priority-grid.tasks-priority-grid .tasks-list .list-item{
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 10px;
+}
+
+.priority-grid.tasks-priority-grid .tasks-list .list-item:last-child{
+  border-bottom: 1px solid var(--border);
+}
+
+/* responsywność: na małych ekranach jedna kolumna, bez poziomego scrolla */
+@media (max-width: 900px){
+  
+
+  .priority-grid.tasks-priority-grid{
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+
+  .priority-grid.tasks-priority-grid > .card{
+    min-width: 0;
+    height: auto; /* na mobile nie upieramy się na 520px */
+  }
+
+  .priority-grid.tasks-priority-grid .tasks-col-body{
+    overflow-y: visible;
+  }
+}
+    
     .search-input { background: url('data:image/svg+xml;utf8,\
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%234f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
         <circle cx="11" cy="11" r="8"/>\
@@ -1203,6 +1436,7 @@
     .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
     .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
   </style>
+
 </head>
 
 <body class="theme-{{ request.session.theme|default:'light' }}" {% if request.session.bg_color %}style="--bg: {{ request.session.bg_color }}"{% endif %}>
@@ -1326,6 +1560,7 @@ document.addEventListener("click", function (e) {
   }
 });
 
+
 document.addEventListener("DOMContentLoaded", function () {
   const grid = document.querySelector(".tasks-priority-grid");
   if (!grid) return;
@@ -1431,6 +1666,8 @@ document.addEventListener("DOMContentLoaded", function () {
     grid.parentNode.insertBefore(controls, grid);
   }
 });
+
+
 </script>
 
 </body>

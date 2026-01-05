@@ -4,7 +4,6 @@
 
 <div class="tasks-page">
 
-  <!-- TOP ACTIONS -->
   <div class="page-actions">
     <div class="export-wrapper" style="position: relative;">
       <button type="button" class="btn-outline" onclick="toggleExport()">Export ▾</button>
@@ -19,100 +18,15 @@
     <a href="{% url 'tasks:create' %}" class="btn add-task-btn">Add task</a>
   </div>
 
-  <!-- FILTERS -->
+ 
   <div class="card filter-card tasks-filter-card">
     <form method="get" class="form-grid tasks-filter-grid">
       <input type="hidden" name="view" value="content" />
 
-<<<<<<< HEAD
-<!-- FILTERS -->
-<div class="card filter-card tasks-filter-card">
-<<<<<<< HEAD
-    <form method="get" class="form-grid" style="margin-bottom: 0.5rem;">
-        <input type="hidden" name="view" value="content" />
-        <div class="form-group">
-            <label for="q">Search</label>
-            <input id="q" name="q" type="text" placeholder="Search tasks..." value="{{ filters.q }}" class="search-input" />
-        </div>
-        <div class="form-group">
-            <label for="component">Component</label>
-            <select id="component" name="component">
-                <option value=""></option>
-                {% for c in components %}
-                    <option value="{{ c }}" {% if filters.component == c %}selected{% endif %}>{{ c }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="sprint">Sprint</label>
-            <input id="sprint" name="sprint" type="number" min="1" placeholder="e.g. 12" value="{{ filters.sprint }}" />
-        </div>
-        <div class="form-group priority-field">
-            <label for="priority">Priority</label>
-            <select id="priority" name="priority">
-                <option value="0" {% if filters.priority == "0" or not filters.priority %}selected{% endif %}>All</option>
-                
-                {% for val, label in priorities %}
-                    {% if label != "All" %}
-                        <option value="{{ val }}" {% if filters.priority == val|stringformat:"s" %}selected{% endif %}>
-                            {{ label }}
-                        </option>
-                    {% endif %}
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="form-group">
-    <label for="status">Status</label>
-    <select id="status" name="status">
-        <option value="all" {% if filters.status == "all" %}selected{% endif %}>All (To do + In progress)</option>
-        <option value="todo" {% if filters.status == "todo" %}selected{% endif %}>To do</option>
-        <option value="in_progress" {% if filters.status == "in_progress" %}selected{% endif %}>In progress</option>
-    </select>
-</div>
-
-        <div class="form-group">
-        <label for="due">Due in (days)</label>
-        <select id="due" name="due">
-            <option value="" {% if not filters.due %}selected{% endif %}>Any</option>
-            <option value="7" {% if filters.due == "7" %}selected{% endif %}>Next 7 days</option>
-            <option value="14" {% if filters.due == "14" %}selected{% endif %}>Next 14 days</option>
-        </select>
-        </div>
-
-        <div class="filters-inline" style="margin-top: 0.25rem;">
-            <div class="keys">
-                <strong>Keys:</strong>
-                <span class="key-item"><input type="checkbox" id="private" name="private" value="1" {% if filters.private %}checked{% endif %} />
-                    <span class="badge badge-private">Private</span></span>
-                <span class="key-item"><input type="checkbox" id="group" name="group" value="1" {% if filters.group %}checked{% endif %} />
-                    <span class="badge badge-group">Group</span></span>
-<!--                <span class="key-item"><input type="checkbox" id="finished" name="finished" value="1" {% if filters.finished %}checked{% endif %} />-->
-<!--                    <span class="badge badge-finished">Finished</span></span>-->
-                <span class="key-item">
-                            <input type="checkbox"
-                                   id="show_done"
-                                   name="show_done"
-                                   value="1"
-                                   {% if filters.show_done %}checked{% endif %} />
-                            <span class="badge badge-finished">Show completed</span>
-                        </span>
-            </div>
-            <div class="actions filter-actions tasks-filters" style="min-width: 320px; justify-self: end;">
-                <button class="btn-outline" type="submit">Filter</button>
-                <a class="btn-outline btn-clear-link" href="{% url 'tasks:list' %}?view=content">Clear</a>
-            </div>
-        </div>
-    </form>
-=======
-  <form method="get" class="form-grid tasks-filter-grid">
-    <input type="hidden" name="view" value="content" />
-=======
       <div class="form-group">
         <label for="q">Search</label>
         <input id="q" name="q" type="text" placeholder="Search tasks..." value="{{ filters.q }}" class="search-input" />
       </div>
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
 
       <div class="form-group">
         <label for="component">Component</label>
@@ -147,13 +61,6 @@
           <option value="in_progress" {% if filters.status == "in_progress" %}selected{% endif %}>In progress</option>
         </select>
       </div>
-<<<<<<< HEAD
-    </div>
-  </form>
->>>>>>> 09fa3a5 (poprawa wyglądu)
-</div>
-=======
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
 
       <div class="form-group">
         <label for="due">Due in (days)</label>
@@ -199,7 +106,6 @@
   </div>
 
   {% if request.GET.view %}
-    <!-- STATS -->
     <div class="stats tasks-stats">
       <div class="stat-card">
         <span class="stat-number">{{ done_total }}</span>
@@ -211,7 +117,7 @@
       </div>
     </div>
 
-    <!-- SPRINT PROGRESS -->
+    
     <details class="card compact-card tasks-sprint-card" open>
       <summary class="tasks-sprint-summary">
         <span class="tasks-sprint-title">Your sprint progress</span>
@@ -250,7 +156,7 @@
     </details>
   {% endif %}
 
-  <!-- KANBAN BOARD -->
+
   <div class="tasks-section">
     <div class="board-scroller">
       <div class="priority-grid tasks-priority-grid">
@@ -321,61 +227,7 @@
           </div>
         {% endfor %}
 
-<<<<<<< HEAD
-        </div>
-      {% endfor %}
-
-<<<<<<< HEAD
-<!-- Lista zadań z priorytetami -->
-<div class="tasks-section">
-    <div class="priority-grid tasks-priority-grid" style="margin-top:1rem;">
-        {% for label, group in priority_sections %}
-            <div class="card {% if label == 'Urgent' %}section-urgent{% elif label == 'High' %}section-high{% elif label == 'Medium' %}section-medium{% else %}section-low{% endif %}">
-                <div class="list-header"><h3>{{ label }}</h3></div>
-                <ul class="list tasks-list">
-                    {% for t in group %}
-                        <li class="list-item">
-                            <div class="list-item-main">
-                                <div class="item-header">
-                                    <div class="item-title"><a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a></div>
-                                    <div class="item-actions">
-                                        <a class="btn-link" href="{% url 'tasks:update' t.pk %}">Edit</a>
-                                        <a class="btn-link" href="{% url 'tasks:delete' t.pk %}">Delete</a>
-                                    </div>
-                                </div>
-                                <div class="item-footer">
-                                    <div class="dates">
-                                        {% timezone "Europe/Warsaw" %}
-                                        due: {% if t.due_at %}{{ t.due_at|date:"d-m, H:i" }}{% else %}—{% endif %}<br/>
-                                        updated: {% if t.updated_at %}{{ t.updated_at|date:"d-m, H:i" }}{% else %}—{% endif %}
-                                        {% endtimezone %}
-                                        <div class="meta-badges">
-                                            {% if t.component %}<span class="component-text">{{ t.component }}</span>{% endif %}
-                                            {% if t.sprint %}<span class="badge">Sprint {{ t.sprint }}</span>{% endif %}
-                                        </div>
-                                    </div>
-                                    <div class="status-right">
-                                        {% if t.status == "done" %}<span class="badge badge-finished">Finished</span>{% endif %}
-                                        {% if t.project or t.assignees.all %}
-                                            <span class="badge badge-group">Group</span>
-                                        {% else %}
-                                            <span class="badge badge-private">Private</span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                        </li>
-                    {% empty %}
-                        <li class="list-item"><span class="muted">No tasks.</span></li>
-                    {% endfor %}
-                </ul>
-            </div>
-        {% endfor %}
-=======
->>>>>>> 09fa3a5 (poprawa wyglądu)
-=======
       </div>
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
     </div>
   </div>
 
@@ -419,47 +271,5 @@
   {% endif %}
 
 </div>
-
-{% if filters.show_done and filters.done_tasks %}
-    <div class="tasks-section" style="margin-top: 2rem;">
-        <div class="card section-finished">
-            <div class="list-header">
-                <h3>Completed tasks ({{ filters.done_tasks|length }})</h3>
-            </div>
-            <ul class="list tasks-list">
-                {% for t in filters.done_tasks %}
-                    <li class="list-item">
-                        <div class="list-item-main" style="opacity: 0.6;">
-                            <div class="item-header">
-                                <div class="item-title">
-                                    <a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a>
-                                </div>
-                            </div>
-                            <div class="item-footer">
-                                <div class="dates">
-                                    {% timezone "Europe/Warsaw" %}
-                                    done at:
-                                    {% if t.updated_at %}
-                                        {{ t.updated_at|date:"d-m, H:i" }}
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                    {% endtimezone %}
-                                </div>
-                                <div class="status-right">
-                                    <span class="badge badge-finished">Finished</span>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                {% empty %}
-                    <li class="list-item"><span class="muted">No completed tasks.</span></li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-{% endif %}
-
-
 
 {% endblock %}
