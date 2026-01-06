@@ -33,7 +33,21 @@ def task_list(request):
     
     private_flag = request.GET.get("private") == "1"
     group_flag = request.GET.get("group") == "1"
-    finished_flag = request.GET.get("finished") == "1"
+    # finished_flag = request.GET.get("finished") == "1"
+
+    status_filter = request.GET.get("status", "all")
+    show_done = request.GET.get("show_done") == "1"
+    due_filter = request.GET.get("due")
+
+    qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).prefetch_related('assignees', 'project').distinct()
+
+    done_qs = qs.filter(status="done")
+    if not show_done:
+        qs = qs.exclude(status="done")
 
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
@@ -45,12 +59,29 @@ def task_list(request):
     if priority_filter and priority_filter.isdigit() and priority_filter != "0":
         qs = qs.filter(priority=int(priority_filter))
 
-    if finished_flag:
-        qs = qs.filter(status="done")
+    # if finished_flag:
+    #     qs = qs.filter(status="done")
     if private_flag:
         qs = qs.filter(project__isnull=True).annotate(num_assignees=Count('assignees')).filter(num_assignees=0)
     if group_flag:
         qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
+
+
+
+    if status_filter == "todo":
+        qs = qs.filter(status="todo")
+    elif status_filter == "in_progress":
+        qs = qs.filter(status="in_progress")
+    elif status_filter == "all":
+        qs = qs.filter(status__in=["todo", "in_progress"])
+
+    if due_filter and due_filter.isdigit():
+        days = int(due_filter)
+        today = timezone.localdate()
+        qs = qs.filter(
+            due_at__date__gte=today,
+            due_at__date__lte=today + timezone.timedelta(days=days)
+        )
 
     qs = qs.order_by("status", "due_at", "-priority")
 
@@ -85,7 +116,11 @@ def task_list(request):
             "priority": priority_filter,
             "private": private_flag,
             "group": group_flag,
-            "finished": finished_flag,
+            "status": status_filter,
+            "done_tasks": done_qs,
+            "show_done": show_done,
+            "due": due_filter,
+            # "finished": finished_flag,
         }
     })
 
