@@ -47,7 +47,10 @@
     {% for c in comments %}
       <div class="list-item">
         <div class="list-item-main">
-          <strong>{{ c.author.username }}</strong>
+          <strong>
+            {{ c.author.get_full_name|default:c.author.username|default:c.author.email }}
+          </strong>
+
           {% timezone "Europe/Warsaw" %}<span class="item-meta">{{ c.created_at|date:"d-m, H:i" }}</span>{% endtimezone %}
           <p style="margin-top:0.25rem;">{{ c.content }}</p>
         </div>
