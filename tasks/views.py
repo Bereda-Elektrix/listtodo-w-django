@@ -1,5 +1,4 @@
 # tasks/views.py
-<<<<<<< HEAD
 import calendar
 import csv
 import io
@@ -16,31 +15,6 @@ from django.http import (
     JsonResponse,
 )
 from django.shortcuts import get_object_or_404, redirect, render
-=======
-from django.http import HttpResponse
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, get_object_or_404
-from django.views.decorators.cache import never_cache
-from django.db.models import Q, Case, When, IntegerField, F, Max, Count, Sum
-from django.http import HttpResponseForbidden
-from django.utils import timezone
-import csv
-import io
-from django.utils.dateparse import parse_datetime
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-from .models import Task, Project, TaskComment, ProjectComment
-from .forms import PersonalTaskForm, ProjectTaskForm, ProjectForm, ProjectMembersForm, TaskCommentForm, ProjectCommentForm
-import json
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-from django.utils import timezone
-import calendar
-from datetime import date
-from datetime import datetime
-from django.contrib.auth import get_user_model
-from django.http import JsonResponse, HttpResponseBadRequest
->>>>>>> 09fa3a5b (poprawa wyglądu)
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -84,21 +58,7 @@ def task_list(request):
 
     private_flag = request.GET.get("private") == "1"
     group_flag = request.GET.get("group") == "1"
-    # finished_flag = request.GET.get("finished") == "1"
-
-    status_filter = request.GET.get("status", "all")
-    show_done = request.GET.get("show_done") == "1"
-    due_filter = request.GET.get("due")
-
-    qs = Task.objects.filter(
-        Q(user=request.user) |
-        Q(assignees=request.user) |
-        Q(project__members=request.user)
-    ).prefetch_related('assignees', 'project').distinct()
-
-    done_qs = qs.filter(status="done")
-    if not show_done:
-        qs = qs.exclude(status="done")
+    finished_flag = request.GET.get("finished") == "1"
 
     status_filter = request.GET.get("status", "all")   # todo / in_progress / all
     show_done = request.GET.get("show_done") == "1"    # 1 = pokaż done w boardzie
@@ -124,48 +84,27 @@ def task_list(request):
     if priority_filter.isdigit() and priority_filter != "0":
         qs = qs.filter(priority=int(priority_filter))
 
-<<<<<<< HEAD
-    # if finished_flag:
-    #     qs = qs.filter(status="done")
-=======
     # private/group
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
     if private_flag:
         qs = qs.filter(project__isnull=True).annotate(num_assignees=Count("assignees")).filter(num_assignees=0)
 
     if group_flag:
         qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
 
-<<<<<<< HEAD
-
-
-=======
     # status filter (bez done)
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
     if status_filter == "todo":
         qs = qs.filter(status="todo")
     elif status_filter == "in_progress":
         qs = qs.filter(status="in_progress")
-<<<<<<< HEAD
-    elif status_filter == "all":
-        qs = qs.filter(status__in=["todo", "in_progress"])
-
-=======
     else:
         qs = qs.filter(status__in=["todo", "in_progress"])
 
     # due window
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
     if due_filter and due_filter.isdigit():
         days = int(due_filter)
         today = timezone.localdate()
         qs = qs.filter(
             due_at__date__gte=today,
-<<<<<<< HEAD
-            due_at__date__lte=today + timezone.timedelta(days=days)
-        )
-
-=======
             due_at__date__lte=today + timezone.timedelta(days=days),
         )
 
@@ -178,7 +117,6 @@ def task_list(request):
         if not show_done:
             qs = qs.exclude(status="done")
 
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
     qs = qs.order_by("status", "due_at", "-priority")
 
     # dropdown components (z bazy dostępu)
@@ -226,18 +164,10 @@ def task_list(request):
             "priority": priority_filter,
             "private": private_flag,
             "group": group_flag,
-<<<<<<< HEAD
-            "status": status_filter,
-            "done_tasks": done_qs,
-            "show_done": show_done,
-            "due": due_filter,
-            # "finished": finished_flag,
-=======
             "finished": finished_flag,
             "status": status_filter,
             "show_done": show_done,
             "due": due_filter,
->>>>>>> 04cd026 (Frontend: improved task filters, status and completed section)
         }
     })
 
@@ -701,11 +631,6 @@ def tasks_export_csv(request):
     if project_id and project_id.isdigit():
         qs = qs.filter(project_id=int(project_id))
 
-<<<<<<< HEAD
-=======
-    qs = qs.order_by("project_id", "status", "due_at", "-priority")
-
->>>>>>> 09fa3a5b (poprawa wyglądu)
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="tasks_export.csv"'
 
@@ -733,47 +658,6 @@ def tasks_export_csv(request):
 
     return response
 
-@login_required
-@require_POST
-def task_move(request):
-    try:
-        data = json.loads(request.body.decode("utf-8"))
-        task_id = int(data.get("task_id"))
-        new_priority = int(data.get("priority"))
-        new_index = int(data.get("index"))
-    except Exception:
-        return HttpResponseBadRequest("Invalid JSON payload")
-
-    # zabezpieczenie: user może ruszać tylko swoje taski (albo assigned w grupie, jeśli chcesz)
-    try:
-        task = Task.objects.get(id=task_id, user=request.user)
-    except Task.DoesNotExist:
-        return JsonResponse({"ok": False, "error": "Task not found"}, status=404)
-
-    # pobierz taski w docelowej kolumnie (priority) w kolejności position
-    qs = list(Task.objects.filter(user=request.user, priority=new_priority).order_by("position", "id"))
-
-    # jeśli task był już w tej kolumnie, wyjmij go z listy
-    qs = [t for t in qs if t.id != task.id]
-
-    # wstaw w nowe miejsce (index może być poza zakresem, więc clamp)
-    if new_index < 0:
-        new_index = 0
-    if new_index > len(qs):
-        new_index = len(qs)
-
-    qs.insert(new_index, task)
-
-    # ustaw nową kolumnę i przepisz pozycje wszystkim w tej kolumnie
-    for i, t in enumerate(qs):
-        if t.id == task.id:
-            t.priority = new_priority
-        if t.position != i:
-            t.position = i
-
-    Task.objects.bulk_update(qs, ["priority", "position"])
-
-    return JsonResponse({"ok": True})
 
 @login_required
 def tasks_export_pdf(request):

@@ -4,6 +4,7 @@
 
 <div class="tasks-page">
 
+  <!-- TOP ACTIONS -->
   <div class="page-actions">
     <div class="export-wrapper" style="position: relative;">
       <button type="button" class="btn-outline" onclick="toggleExport()">Export ▾</button>
@@ -18,7 +19,7 @@
     <a href="{% url 'tasks:create' %}" class="btn add-task-btn">Add task</a>
   </div>
 
- 
+  <!-- FILTERS -->
   <div class="card filter-card tasks-filter-card">
     <form method="get" class="form-grid tasks-filter-grid">
       <input type="hidden" name="view" value="content" />
@@ -106,6 +107,7 @@
   </div>
 
   {% if request.GET.view %}
+    <!-- STATS -->
     <div class="stats tasks-stats">
       <div class="stat-card">
         <span class="stat-number">{{ done_total }}</span>
@@ -117,7 +119,7 @@
       </div>
     </div>
 
-    
+    <!-- SPRINT PROGRESS -->
     <details class="card compact-card tasks-sprint-card" open>
       <summary class="tasks-sprint-summary">
         <span class="tasks-sprint-title">Your sprint progress</span>
@@ -156,7 +158,7 @@
     </details>
   {% endif %}
 
-
+  <!-- KANBAN BOARD -->
   <div class="tasks-section">
     <div class="board-scroller">
       <div class="priority-grid tasks-priority-grid">
