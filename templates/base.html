@@ -20,9 +20,13 @@
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
       --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      --surface: #ffffff;
+      --surface-2: #f9fafb;
+      --text-muted: #4b5563;
     }
 
     body.theme-light { --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+
     body.theme-dark {
       --primary: #0ea5e9;
       --primary-dark: #0369a1;
@@ -33,8 +37,12 @@
       --border: #1f2937;
       --success: #22c55e;
       --bg: radial-gradient(1000px 300px at 0% 0%, #0b1220 0%, #111827 40%, #0b1220 100%);
+      --surface: #0f172a;
+      --surface-2: #111827;
+      --text-muted: #cbd5e1;
       color-scheme: dark;
     }
+
     body.theme-blue {
       --primary: #2563eb;
       --primary-dark: #1e40af;
@@ -43,11 +51,7 @@
       --bg: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
     }
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -65,7 +69,7 @@
       max-width: 1400px;
       margin: 0 auto;
       padding: 0 20px;
-      flex: 1; /* push footer to bottom when mało treści */
+      flex: 1;
     }
     .project-page { max-width: 1400px; }
 
@@ -79,7 +83,6 @@
       z-index: 1000;
       transform: translateZ(0);
     }
-    /* Dark theme: header and footer with deep indigo */
     .theme-dark nav { background: #1e1b4b; box-shadow: none; border-bottom: 1px solid #312e81; }
 
     .nav-container {
@@ -123,13 +126,10 @@
       background: var(--primary-light);
     }
     .nav-links a.active { color: var(--primary); background: var(--primary-light); }
-    /* Dark theme: jaśniejsze podświetlenie i stały highlight dla powitania */
+
     .theme-dark .nav-links a:hover { background: #0c4a6e; color: #e0f2fe; }
     .theme-dark .nav-links a.active { background: #0c4a6e; color: #e0f2fe; }
     .theme-dark .user-greeting { background: #0c4a6e; color: #e0f2fe; }
-    /* Dark theme: brighter hover/active on header links */
-    .theme-dark .nav-links a:hover { background: #0c4a6e; color: #e0f2fe; }
-    .theme-dark .nav-links a.active { background: #0c4a6e; color: #e0f2fe; }
     .nav-links .signout { margin-left: -6px; }
 
     .theme-toggle { display: none; }
@@ -142,16 +142,15 @@
       border-radius: 8px;
     }
 
-    /* Dashboard Grid */
     .dashboard {
       display: grid;
-      grid-template-columns: repeat(2, minmax(360px, 1fr)); /* dwie kolumny na stronie głównej */
+      grid-template-columns: repeat(2, minmax(360px, 1fr));
       gap: 2rem;
       margin: 3rem 0;
     }
 
     .card {
-      background: white;
+      background: var(--surface);
       border-radius: 16px;
       padding: 2rem;
       box-shadow: var(--shadow-lg);
@@ -162,10 +161,7 @@
       flex-direction: column;
     }
 
-    .card:hover {
-      transform: none;
-      box-shadow: var(--shadow-lg);
-    }
+    .card:hover { transform: none; box-shadow: var(--shadow-lg); }
 
     .card-icon {
       width: 60px;
@@ -187,8 +183,9 @@
       color: var(--dark);
     }
 
+    /* ZMIANA: było #374151 */
     .card p {
-      color: #374151;
+      color: var(--text-muted);
       margin-bottom: 1.5rem;
       flex-grow: 1;
       line-height: 1.6;
@@ -211,10 +208,7 @@
       min-width: 160px;
     }
 
-    .btn:hover {
-      background: var(--primary-dark);
-      transform: none;
-    }
+    .btn:hover { background: var(--primary-dark); transform: none; }
 
     .stats {
       display: grid;
@@ -224,7 +218,7 @@
     }
 
     .stat-card {
-      background: white;
+      background: var(--surface);
       padding: 1.5rem;
       border-radius: 12px;
       box-shadow: var(--shadow-md);
@@ -239,10 +233,7 @@
       display: block;
     }
 
-    .stat-label {
-      color: var(--secondary);
-      font-size: 0.875rem;
-    }
+    .stat-label { color: var(--secondary); font-size: 0.875rem; }
 
     .form-grid {
       display: grid;
@@ -251,10 +242,7 @@
       margin: 2rem 0;
     }
 
-    .form-group {
-      display: flex;
-      flex-direction: column;
-    }
+    .form-group { display: flex; flex-direction: column; }
 
     .form-group label {
       margin-bottom: 0.6rem;
@@ -271,10 +259,8 @@
       width: 100%;
     }
 
-    .form-control:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
+    .form-control:focus { outline: none; border-color: var(--primary); }
+
     .task-form .form-group + .form-group { margin-top: 0.75rem; }
 
     input, select, textarea {
@@ -283,13 +269,10 @@
       border: 2px solid var(--border);
       border-radius: 8px;
       font-size: 1rem;
-      background: white;
+      background: var(--surface);
     }
 
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
 
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); vertical-align: middle; }
     .task-form .form-group input[type="checkbox"] { margin-right: 0.5rem; }
@@ -311,10 +294,7 @@
     .hero::before {
       content: '';
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      top: 0; left: 0; right: 0; bottom: 0;
       background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.05)" points="0,1000 1000,0 1000,1000"/></svg>');
     }
 
@@ -345,16 +325,15 @@
       border: 1px solid rgba(255, 255, 255, 0.3);
     }
 
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.3); }
 
+    /* ZMIANA: było rgba(255,255,255,0.95) na sztywno */
     .team-floating {
       position: fixed;
       right: 24px;
       bottom: 24px;
       z-index: 9999;
-      background: rgba(255, 255, 255, 0.95);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -364,10 +343,7 @@
       transition: all 0.3s ease;
     }
 
-    .team-floating:hover {
-      transform: translateY(-5px);
-      box-shadow: var(--shadow-lg);
-    }
+    .team-floating:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
 
     .team-title {
       display: block;
@@ -378,11 +354,7 @@
       text-align: center;
     }
 
-    .team-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.5rem;
-    }
+    .team-grid { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
 
     .team-member {
       padding: 0.4rem;
@@ -395,206 +367,137 @@
     }
 
     @media (max-width: 768px) {
-      .nav-container {
-        flex-direction: column;
-        gap: 1rem;
-      }
-      
-      .nav-links {
-        gap: 1rem;
-      }
-      
-      .hero h1 {
-        font-size: 2rem;
-      }
-      
-      .hero p {
-        font-size: 1rem;
-      }
-      
-      .hero-buttons {
-        flex-direction: column;
-        align-items: center;
-      }
-      
-      .btn {
-        width: auto;
-        min-width: 160px;
-      }
+      .nav-container { flex-direction: column; gap: 1rem; }
+      .nav-links { gap: 1rem; }
+      .hero h1 { font-size: 2rem; }
+      .hero p { font-size: 1rem; }
+      .hero-buttons { flex-direction: column; align-items: center; }
+      .btn { width: auto; min-width: 160px; }
     }
 
     @media (max-width: 540px) {
-      .team-floating {
-        display: none;
-      }
-      
-      .dashboard {
-        grid-template-columns: 1fr;
-      }
+      .team-floating { display: none; }
+      .dashboard { grid-template-columns: 1fr; }
     }
 
-    .main-content {
-      padding: 1rem 0;
-    }
+    .main-content { padding: 1rem 0; }
 
     .mobile-team {
       display: none;
-      background: white;
+      background: var(--surface);
       padding: 2rem;
       margin-top: 3rem;
       border-radius: 16px;
       box-shadow: var(--shadow-md);
     }
+    @media (max-width: 640px) { .mobile-team { display: block; } }
 
-    @media (max-width: 640px) {
-      .mobile-team {
-        display: block;
-      }
+    .tasks-filter-grid{
+      margin-bottom: 0.5rem;
+      display:grid;
+      grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr;
+      gap: 12px;
     }
-.tasks-filter-grid{
-  margin-bottom: 0.5rem;
-  display:grid;
-  grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr;
-  gap: 12px;
-}
 
-.tasks-filters-inline{
-  grid-column: 1 / -1;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 12px;
-  flex-wrap:wrap;
-  margin-top: 0.25rem;
-}
+    .tasks-filters-inline{
+      grid-column: 1 / -1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap:wrap;
+      margin-top: 0.25rem;
+    }
 
-.tasks-filters-actions{
-  min-width: 280px;
-  display:flex;
-  gap: 10px;
-  justify-content:flex-end;
-}
+    .tasks-filters-actions{
+      min-width: 280px;
+      display:flex;
+      gap: 10px;
+      justify-content:flex-end;
+    }
 
-.tasks-stats{
-  margin-top: 1rem;
-}
+    .tasks-stats{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .tasks-sprint-card{ margin-top: 1rem; }
 
-.tasks-sprint-card{
-  margin-top: 1rem;
-}
+    .tasks-sprint-summary{
+      cursor:pointer;
+      list-style:none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 0.25rem 0.5rem;
+    }
 
-.tasks-sprint-summary{
-  cursor:pointer;
-  list-style:none;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding: 0.25rem 0.5rem;
-}
+    .tasks-sprint-title{ font-size: 1.25rem; font-weight: 700; }
+    .tasks-sprint-body{ margin-top: 0.75rem; }
+    .tasks-sprint-row{ align-items:center; }
+    .tasks-sprint-left{ flex:1; min-width:0; }
+    .tasks-sprint-right{ white-space:nowrap; }
 
-.tasks-sprint-title{
-  font-size: 1.25rem;
-  font-weight: 700;
-}
+    .tasks-progress-track{
+      margin-top: 0.35rem;
+      background: var(--border);
+      border-radius: 999px;
+      height: 10px;
+      overflow:hidden;
+    }
 
-.tasks-sprint-body{
-  margin-top: 0.75rem;
-}
+    .tasks-progress-bar{
+      height: 100%;
+      max-width: 100%;
+      background: var(--primary);
+    }
 
-.tasks-sprint-row{
-  align-items:center;
-}
+    .tasks-priority-grid .card{
+      display:flex;
+      flex-direction:column;
+      min-height: 420px;
+    }
 
-.tasks-sprint-left{
-  flex:1;
-  min-width:0;
-}
+    .tasks-priority-grid .list-header{
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 2;
+      padding-bottom: 8px;
+    }
 
-.tasks-sprint-right{
-  white-space:nowrap;
-}
+    .tasks-col-body{
+      max-height: 520px;
+      overflow:auto;
+      padding-right: 6px;
+    }
 
-.tasks-progress-track{
-  margin-top: 0.35rem;
-  background: var(--border);
-  border-radius: 999px;
-  height: 10px;
-  overflow:hidden;
-}
+    .dates-line{ display:flex; gap: 10px; flex-wrap:wrap; }
 
-.tasks-progress-bar{
-  height: 100%;
-  max-width: 100%;
-  background: var(--primary);
-}
+    .meta-badges{
+      margin-top: 6px;
+      display:flex;
+      flex-wrap:wrap;
+      gap: 6px;
+    }
 
+    .tasks-list .empty{ padding: 10px 12px; opacity: .7; }
 
+    @media (max-width: 900px){
+      .tasks-filter-grid{ grid-template-columns: 1fr 1fr; }
+      .tasks-filters-actions{ min-width: auto; width: 100%; justify-content:flex-start; }
+      .tasks-col-body{ max-height: none; }
+    }
 
-.tasks-priority-grid .card{
-  display:flex;
-  flex-direction:column;
-  min-height: 420px;
-}
-
-.tasks-priority-grid .list-header{
-  position: sticky;
-  top: 0;
-  background: white;
-  z-index: 2;
-  padding-bottom: 8px;
-}
-
-.tasks-col-body{
-  max-height: 520px;
-  overflow:auto;
-  padding-right: 6px;
-}
-
-.dates-line{
-  display:flex;
-  gap: 10px;
-  flex-wrap:wrap;
-}
-
-.meta-badges{
-  margin-top: 6px;
-  display:flex;
-  flex-wrap:wrap;
-  gap: 6px;
-}
-
-.tasks-list .empty{
-  padding: 10px 12px;
-  opacity: .7;
-}
-
-@media (max-width: 900px){
-  .tasks-filter-grid{
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .tasks-filters-actions{
-    min-width: auto;
-    width: 100%;
-    justify-content:flex-start;
-  }
-
- 
-
-  .tasks-col-body{
-    max-height: none;
-  }
-}
-
-    /* Jednolite karty zadań */
-.task-grid {
+    .task-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(320px, 1fr));
       gap: 1.5rem;
     }
 
     .task-card {
-      background: white;
+      background: var(--surface);
       border-radius: 12px;
       padding: 1.5rem;
       box-shadow: var(--shadow-md);
@@ -613,7 +516,6 @@
     .task-card h3 { min-height: 1.75rem; }
     .task-card .item-meta { min-height: 2rem; }
 
-    /* Wspólne komponenty: nagłówki stron, listy, akcje */
     .page-header {
       display: flex;
       justify-content: space-between;
@@ -634,7 +536,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      background: white;
+      background: var(--surface);
     }
 
     .list-item {
@@ -645,52 +547,165 @@
       padding: 0.9rem 1rem;
       border-bottom: 1px solid var(--border);
     }
-
     .list-item:last-child { border-bottom: none; }
 
+    /* ZMIANA: było #4b5563 na sztywno */
     .item-meta {
-      color: #4b5563;
+      color: var(--text-muted);
       font-size: 0.95rem;
       line-height: 1.4;
       margin-left: 0.5rem;
     }
-    .export-wrapper {
-  position: relative;
-}
 
-.export-menu {
-  display: none;
-  position: absolute;
-  top: 110%;
-  right: 0;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-  z-index: 2000;
-  min-width: 140px;
-}
+    .export-wrapper { position: relative; }
 
-.export-menu a {
-  display: block;
-  padding: 0.6rem 1rem;
-  text-decoration: none;
-  color: var(--dark);
-  font-size: 0.95rem;
-}
+    .export-menu {
+      display: none;
+      position: absolute;
+      top: 110%;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      z-index: 2000;
+      min-width: 140px;
+    }
 
-.export-menu a:hover {
-  background: var(--primary-light);
-}
+    .export-menu a {
+      display: block;
+      padding: 0.6rem 1rem;
+      text-decoration: none;
+      color: var(--dark);
+      font-size: 0.95rem;
+    }
+    /* ===== Kanban columns: collapse/expand ===== */
+  .tasks-priority-grid .card{
+    position: relative;
+  }
+
+/* Przycisk w nagłówku kolumny */
+  .col-toggle{
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--dark);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .theme-dark .col-toggle{
+    background: #0b1220;
+    border-color: #334155;
+    color: var(--dark);
+  }
+  .col-toggle:hover{
+    background: var(--primary-light);
+  }
+  .theme-dark .col-toggle:hover{
+    background: #082f49;
+  }
+
+/* Nagłówek: tytuł po lewej, przyciski po prawej */
+  .tasks-priority-grid .list-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+/* Zwijanie: chowamy body listy, zostawiamy nagłówek */
+  .col-collapsed .tasks-col-body{
+    display: none !important;
+  }
+
+/* Zwijanie: kolumna niech nie trzyma 520px na siłę */
+  .col-collapsed{
+    height: auto !important;
+  }
+
+/* Mały licznik zadań w kolumnie */
+  .col-count{
+    font-size: 0.8rem;
+    opacity: 0.8;
+    padding-left: 8px;
+  }
+  /* ===== Kanban global controls (collapse/expand all) ===== */
+  .board-controls{
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 10px 0 12px;
+  }
+
+  .board-controls .btn-mini{
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--dark);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .board-controls .btn-mini:hover{
+    background: var(--primary-light);
+  }
+
+  .theme-dark .board-controls .btn-mini{
+    background: #0b1220;
+    border-color: #334155;
+    color: var(--dark);
+  }
+  .theme-dark .board-controls .btn-mini:hover{
+    background: #082f49;
+  }
+  .tasks-page{
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 16px; /* żeby nie kleiło się do krawędzi */
+  }
+
+/* Export + Add task też niech siedzą w tej samej szerokości */
+  .tasks-page .page-actions{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+/* Filtr/stats/sprint/board już są w środku, więc niech nie mają własnych max-width */
+  .tasks-page .tasks-filter-card,
+  .tasks-page .tasks-stats,
+  .tasks-page .tasks-sprint-card,
+  .tasks-page .tasks-section{
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+/* Board scroller bez „uciekających” paddingów */
+  .tasks-page .board-scroller{
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  
+
+
+    .export-menu a:hover { background: var(--primary-light); }
 
     .actions { display: flex; gap: 0.75rem; align-items: center; }
     .actions > * { flex: 1 1 0; min-width: 0; }
-    /* Project detail layout (scoped) */
+
     .project-view .list-item { align-items: flex-start; padding: 0.75rem 1rem; }
     .project-view .list-item-main { flex: 1; }
     .project-view .list-item-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    /* Tasks list: główna kolumna z tytułem, poniżej szczegóły (daty + etykiety) */
+
     .tasks-list .list-item { align-items: flex-start; }
     .tasks-list .list-item-main { flex: 1; }
     .tasks-list .item-top { display: none; }
@@ -699,36 +714,38 @@
     .tasks-list .task-check { width: 18px; height: 18px; accent-color: var(--primary); }
     .tasks-list .item-title { margin-top: 0; font-weight: 700; }
     .tasks-list .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
-    .tasks-list .item-footer .dates { color: #4b5563; line-height: 1.4; }
+
+    /* ZMIANA: było #4b5563 na sztywno */
+    .tasks-list .item-footer .dates { color: var(--text-muted); line-height: 1.4; }
+
     .tasks-list .item-footer .status-right { text-align: right; }
     .tasks-list .item-footer .status-right .badge { margin-left: 0.25rem; }
     .tasks-list .item-footer .status-right .badge-sprint { display: block; margin-top: 0.25rem; }
-    /* Project detail: footer layout like Tasks (dates left, badges right) */
+
     .project-view .item-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.4rem; }
-    .project-view .item-footer .dates { color: #4b5563; line-height: 1.4; }
+
+    /* ZMIANA: było #4b5563 na sztywno */
+    .project-view .item-footer .dates { color: var(--text-muted); line-height: 1.4; }
+
     .project-view .item-footer .status-right { text-align: right; }
     .project-view .item-footer .status-right .badge { margin-left: 0.25rem; }
     .project-view .item-footer .status-right .badge-sprint { display: block; margin-top: 0.25rem; }
     .tasks-list .list-item-actions { gap: 0.5rem; }
-    /* Ensure equal widths in actions rows (e.g., Filter/Clear) */
+
     .actions .btn,
     .actions .btn-outline { width: 100%; min-height: 42px; }
 
-    /* Status icon for tasks */
     .status-icon {
       display: inline-block;
       width: 18px;
       height: 18px;
       border: 2px solid var(--border);
       border-radius: 4px;
-      background: white;
+      background: var(--surface);
       vertical-align: middle;
       margin-right: 0.5rem;
     }
-    .status-done-icon {
-      border-color: var(--success);
-      background: var(--success);
-    }
+    .status-done-icon { border-color: var(--success); background: var(--success); }
 
     .btn-outline {
       display: inline-flex;
@@ -741,7 +758,7 @@
       transition: all 0.3s ease;
       border: 1px solid var(--primary);
       color: var(--primary);
-      background: white;
+      background: var(--surface);
       cursor: pointer;
       min-width: 160px;
     }
@@ -751,8 +768,13 @@
 
     .btn-link { color: var(--primary); text-decoration: none; }
     .btn-link:hover { text-decoration: underline; }
-    /* Danger button (e.g., Delete project) */
-    .btn-danger { display:inline-flex; align-items:center; justify-content:center; padding:0.75rem 1.5rem; border-radius:8px; font-weight:500; transition:all 0.3s ease; border:1px solid #ef4444; background:#ef4444; color:#fff; min-width: 180px; cursor:pointer; }
+
+    .btn-danger {
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:0.75rem 1.5rem; border-radius:8px; font-weight:500;
+      transition:all 0.3s ease; border:1px solid #ef4444;
+      background:#ef4444; color:#fff; min-width: 180px; cursor:pointer;
+    }
     .btn-danger:hover { background:#dc2626; border-color:#dc2626; }
 
     .badge {
@@ -765,24 +787,21 @@
       font-size: 0.8rem;
       margin-left: 0.5rem;
     }
-    /* Task detail header: tighter spacing between labels and badges */
+
     .task-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
     .task-detail-meta .badge { margin-left: 0.25rem; }
-    /* Wider detail card */
     .detail-card-wide { padding: 1.25rem 1.5rem; }
-    /* Priority badge colors */
+
     .priority-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .priority-med { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .priority-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
     .priority-urgent { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
 
-    /* Severity badge colors */
     .badge-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .badge-medium { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .badge-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
     .badge-critical { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
 
-    /* Legend/status badges */
     .badge-finished { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .badge-group { background: #e0f2fe; color: #0c4a6e; border-color: #bae6fd; }
     .badge-private { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
@@ -790,15 +809,14 @@
     .status-done { color: #16a34a; }
     .status-pending { color: #e11d48; }
 
-    /* Sekcja akcji pod nagłówkami */
     .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: nowrap; }
     .page-actions > * { min-width: 140px; }
     .page-actions .btn, .page-actions .btn-outline { width: auto; min-height: 46px; }
 
-    /* Stopka */
+    /* ZMIANA: było rgba(255,255,255,0.85) na sztywno */
     .footer {
       padding: 1rem 0;
-      background: rgba(255, 255, 255, 0.85);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
       border-top: 1px solid var(--border);
       text-align: center;
       color: var(--secondary);
@@ -810,7 +828,6 @@
     }
     .theme-dark .footer { background: #1e1b4b; color: #e5e7eb; border-color: #312e81; }
 
-    /* Dark theme – wzmocniony kontrast komponentów */
     .theme-dark .card,
     .theme-dark .task-card,
     .theme-dark .list,
@@ -821,19 +838,22 @@
     .theme-dark .card h3,
     .theme-dark .card p,
     .theme-dark .item-meta { color: var(--dark); }
-    /* Dark mode: dates (due/updated) should be white for readability */
+
     .theme-dark .tasks-list .item-footer .dates,
     .theme-dark .project-view .item-footer .dates { color: #ffffff; }
+
     .theme-dark input,
     .theme-dark select,
     .theme-dark textarea,
     .theme-dark .form-control { background: #0b1220; color: var(--dark); border-color: #334155; }
+
     .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
     .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
     .theme-dark .filter-card label,
     .theme-dark .filter-card input,
     .theme-dark .filter-card select,
     .theme-dark .filter-card option { color: #ffffff; }
+
     .calendar-nav { display: grid; grid-template-rows: auto auto; gap: 0.25rem; align-items: start; justify-items: center; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--primary-light); }
     .theme-dark .calendar-nav { background: #0c4a6e; }
     .calendar-header { font-weight: 600; color: var(--primary); }
@@ -844,37 +864,45 @@
     .theme-dark .weekday { color: #0f172a; }
     .weekdays-row { display: grid; grid-template-columns: repeat(7, minmax(180px, 1fr)); gap: 0.15rem; align-items: end; justify-items: center; margin: 0 0 0.1rem 0; }
     .calendar-week .calendar-grid { grid-auto-rows: 220px; }
-    .day-cell { position: relative; width: 100%; height: 100%; display: grid; align-items: start; justify-items: stretch; border-radius: 8px; background: white; color: var(--dark); padding: 0.1rem 0.2rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .day-cell { position: relative; width: 100%; height: 100%; display: grid; align-items: start; justify-items: stretch; border-radius: 8px; background: var(--surface); color: var(--dark); padding: 0.1rem 0.2rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
     .theme-dark .day-cell { background: #0f172a; color: #e5e7eb; border: 1px solid #334155; }
     .day-empty { background: transparent; border: none; }
+
     .calendar-day.today { background: #e0f2fe; border-color: var(--primary); }
     .calendar-day.today .date { color: #0c4a6e; text-decoration: none; }
     .theme-dark .calendar-day.today { background: #082f49; border-color: #0ea5e9; }
     .theme-dark .calendar-day.today .date { color: #e0f2fe; }
+
     .calendar-day.has-tasks { border: 2px solid var(--primary); }
     .theme-dark .calendar-day.has-tasks { border-color: #0ea5e9; }
     .task-count { font-size: 0.72rem; background: var(--primary); color: white; border-radius: 8px; padding: 0 6px; margin-top: 2px; }
     .theme-dark .task-count { background: #0ea5e9; }
+
     .day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
     .day-head .date { font-size: 1.2rem; font-weight: 400; line-height: 1; }
     .day-head .date.day-link { text-decoration: none; color: inherit; }
     .day-link-full { position: absolute; inset: 0; z-index: 1; }
     .day-head, .calendar-items { position: relative; z-index: 2; }
     .calendar-item { position: relative; z-index: 3; }
+
     .calendar-items { display: grid; gap: 0.06rem; align-items: start; justify-items: stretch; margin-top: 0; overflow-y: auto; max-height: calc(100% - 18px); }
     .calendar-item { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; width: 100%; text-decoration: none; font-size: 0.76rem; line-height: 1.05rem; padding: 0.04rem 0.18rem; border-radius: 6px; background: var(--primary-light); color: var(--primary-dark); border: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-word; }
     .calendar-item:hover { filter: brightness(1.05); }
+
     .calendar-item.priority-low { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .calendar-item.priority-med { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .calendar-item.priority-high { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
     .calendar-item.priority-urgent { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
     .item-task { background: var(--primary-light); color: var(--primary-dark); }
     .item-project { background: #e0f2fe; color: #0c4a6e; }
     .theme-dark .item-task { background: #082f49; color: #e0f2fe; }
     .theme-dark .item-project { background: #0c4a6e; color: #e0f2fe; }
+
     .calendar-controls { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 0.35rem; align-items: center; margin-bottom: 0.35rem; }
     .calendar-controls .calendar-header { justify-self: center; text-align: center; font-size: 1.25rem; font-weight: 700; }
     .calendar-page .card { padding: 0.75rem 1rem; }
+
     .theme-dark .badge.priority-low { color: #10b981 !important; border-color: #10b981 !important; }
     .theme-dark .badge.priority-med { color: #3b82f6 !important; border-color: #3b82f6 !important; }
     .theme-dark .badge.priority-high { color: #f97316 !important; border-color: #f97316 !important; }
@@ -882,14 +910,7 @@
     .theme-dark .badge.badge-finished { color: #22c55e !important; border-color: #22c55e !important; }
     .theme-dark .badge.badge-group { color: #0ea5e9 !important; border-color: #0ea5e9 !important; }
     .theme-dark .badge.badge-private { color: #ef4444 !important; border-color: #ef4444 !important; }
-    .theme-dark .priority-low { color: #10b981; border-color: #10b981; }
-    .theme-dark .priority-med { color: #3b82f6; border-color: #3b82f6; }
-    .theme-dark .priority-high { color: #f97316; border-color: #f97316; }
-    .theme-dark .priority-urgent { color: #ef4444; border-color: #ef4444; }
-    .theme-dark .badge-finished { color: #22c55e; border-color: #22c55e; }
-    .theme-dark .badge-group { color: #0ea5e9; border-color: #0ea5e9; }
-    .theme-dark .badge-private { color: #ef4444; border-color: #ef4444; }
-    /* Priority section colors (visible headers and accent border) */
+
     .section-urgent { border-left: 4px solid #ef4444; }
     .section-high { border-left: 4px solid #f97316; }
     .section-medium { border-left: 4px solid #3b82f6; }
@@ -898,39 +919,31 @@
     .section-high .list-header h3 { color: #f97316; }
     .section-medium .list-header h3 { color: #3b82f6; }
     .section-low .list-header h3 { color: #10b981; }
-    /* Priority grid layout (responsive minmax widths) */
+
     .priority-grid { display: grid; grid-template-columns: repeat(2, minmax(420px, 1fr)); gap: 0.75rem; justify-content: center; }
-    /* Project detail grid inherits Tasks grid widths (no override) */
-    /* Place task cards lower, separated from header panel */
     .tasks-section { margin-top: 1.5rem; }
-    /* Projects page width alignment */
     .project-page { max-width: 1600px; margin: 0 auto; }
-    /* Footer container width alignment */
     .footer .container { max-width: 1600px; margin: 0 auto; }
-    /* Back button smaller */
     .btn-back { min-width: 120px; }
-    /* Tasks page: wider cards to fit dates and badges comfortably */
-   
+
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
     @media (min-width: 1600px) { .priority-grid { grid-template-columns: repeat(4, minmax(360px, 1fr)); } }
-    /* Compact padding inside priority cards and list items */
+
     .priority-grid .card { padding: 0.75rem; }
     .priority-grid .list-item { padding: 0.6rem 0.7rem; }
     @media (max-width: 640px) { .priority-grid { grid-template-columns: 1fr; } }
-    /* Filter actions aligned to the right */
+
     .filter-actions { display: grid; grid-template-columns: auto auto; gap: 0.5rem; justify-content: end; }
     .projects-filters { margin-top: 0.6rem; margin-bottom: 0.6rem; }
     .tasks-filters { margin-top: 0.2rem; }
     .filter-actions .btn,
     .filter-actions .btn-outline { width: auto; min-width: 140px; min-height: 46px; }
     .filter-actions a.btn-outline { font-size: 1.08rem; }
-    /* Delikatna "oś"/separator pod nagłówkiem sekcji */
+
     .section-axis { height: 1px; background: var(--border); margin: 0.5rem 0 1rem; }
-    /* Odstęp przed sekcją komentarzy w widoku projektu */
     .project-view .comments-section { margin-top: 1.0rem; padding: 0.75rem 1rem; }
-    /* Wider single-form cards (New project / New task) */
+
     .form-card-wide { max-width: 1400px; margin: 0 auto; padding: 1rem 2rem; }
-    /* Two separate cards inside the task form */
     .two-cards-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: stretch; }
     .three-cards-grid { display: grid; grid-template-columns: 3fr 2fr 280px; gap: 1rem; align-items: stretch; }
     @media (max-width: 1100px) { .three-cards-grid { grid-template-columns: 1fr; } }
@@ -940,54 +953,55 @@
     .form-card-wide .three-cards-grid .selection-card .form-group .select-multi { height: 100%; width: 100%; border: none; background: transparent; box-shadow: none; outline: none; }
     #id_assignees option, #id_members option { white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.2; }
     @media (max-width: 800px) { .two-cards-grid { grid-template-columns: 1fr; } }
-    /* Header alignment for project items */
+
     .projects-card .item-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .projects-card .item-title a { font-weight: 600; }
     .projects-card .item-actions { display: flex; gap: 2rem; justify-content: flex-end; }
-    /* Ensure consistent header height across pages */
+
     .page-header { min-height: 56px; }
-    /* Two-column layout for task add/edit form */
+
     .task-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
     .task-form-grid .col { display: grid; gap: 0.75rem; align-items: start; }
     @media (max-width: 800px) { .task-form-grid { grid-template-columns: 1fr; } }
-    /* spacing reset */
+
     .form-card-wide .form-grid { margin: 0.25rem 0; gap: 1rem; }
     .form-card-wide .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .form-card-wide .actions .btn-outline { width: 100%; min-height: 46px; }
     .form-card-wide .actions .btn { width: 100%; min-height: 42px; }
     .form-card-wide .actions .btn-cancel { width: auto; min-width: 140px; }
+
     .filter-actions > * { width: 100%; }
     .filters-inline .filter-actions { margin-left: auto; }
     .filters-inline .filter-actions > * { width: auto; }
     .page-header .btn, .page-header .btn-outline { min-width: 140px; }
-    /* Inline row: Keys + actions on one line */
+
     .filters-inline { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
     .tasks-filters { margin-top: 0.05rem; }
     .filters-inline .keys { display: flex; gap: 0.75rem; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
     .filters-inline .keys.keys-wide { gap: 1rem; }
     .filters-inline .keys .key-item { display: inline-flex; align-items: center; gap: 0.35rem; }
     .filters-inline .keys strong { margin-right: 0.25rem; }
-    /* Projects: place filter fields side-by-side (wider cells) */
+
     .filters-row { display: grid; grid-template-columns: repeat(4, minmax(300px, 1fr)); align-items: end; gap: 1rem; }
     @media (max-width: 900px) { .filters-row { grid-template-columns: repeat(2, minmax(300px, 1fr)); } }
     @media (max-width: 540px) { .filters-row { grid-template-columns: 1fr; } }
-    /* Checkbox rows inline */
+
     .checkbox-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.75rem; }
     .checkbox-row label { margin: 0; }
-    /* Two-column layout for assignees checkboxes */
+
     #id_assignees { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     #id_assignees li { list-style: none; }
-    /* Two-column layout for members checkboxes (projects) */
+
     #id_members { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     #id_members li { list-style: none; }
-    /* Spacing under toggles to show lists clearly */
+
     #assignees-wrap, #members-wrap { margin-top: 0.5rem; }
     .multi-select { display: grid; gap: 0.4rem; grid-template-rows: auto 1fr; }
     .multi-select-toggle { justify-self: start; font-size: 0.95rem; padding: 0.35rem 0.6rem; }
     .multi-select-toggle .count { margin-left: 0.4rem; color: var(--secondary); }
     .multi-select-panel { display: block; height: 100%; overflow-y: auto; }
     .two-cards-grid .card.form-right { display: grid; align-content: stretch; }
-    /* Round-style checkboxes for assignees/members */
+
     #id_assignees label, #id_members label { display: inline-flex; align-items: center; gap: 0.4rem; }
     #id_assignees input[type="checkbox"],
     #id_members input[type="checkbox"] {
@@ -1004,28 +1018,24 @@
       background: var(--primary);
       border-color: var(--primary);
     }
-    /* Override when using select[multiple] instead of checkbox lists */
+
     select#id_assignees,
     select#id_members { display: block; grid-template-columns: none; gap: 0; }
     .select-multi { width: 100%; height: 100%; min-height: 140px; overflow-y: auto; }
-    /* Description textareas: disable manual resize */
+
     #id_description { resize: none; }
-    /* Compact cards for filters and project lists */
+
     .filter-card { padding: 0.3rem 0.6rem; border-width: 0.5px; }
     .filter-card .form-grid { margin: 0.25rem 0; gap: 0.75rem; }
-    .filter-card {
-    width: 100%; 
-    margin: 2rem auto;
-    padding: 2rem;
-    }
-    /* Place keys and buttons on their own full-width row under inputs */
+    .filter-card { width: 100%; margin: 2rem auto; padding: 2rem; }
+
     .filter-card .form-grid .filters-inline { grid-column: 1 / -1; }
     .tasks-filter-card .filters-inline { margin-top: 0 !important; padding-right: 0.75rem; }
     .tasks-filter-card .form-grid .priority-field { margin-right: 0.6rem; }
     .tasks-filter-card .form-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
     .compact-card { padding: 0.75rem 1rem; }
     .projects-card { max-width: 1400px; margin: 0 auto; width: 100%; display: block; }
-    /* Make filter cards consistent width across pages */
     .tasks .filter-card,
     .project-page .filter-card,
     .project-view .filter-card { width: 100%; }
@@ -1035,174 +1045,166 @@
     .projects-card .list-badges { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; justify-content: flex-start; align-items: center; width: 220px; }
     .projects-card .list-badges > div { display: flex; align-items: center; justify-content: flex-start; }
     .projects-card .list-item-actions { display: inline-flex; gap: 1.75rem; justify-content: flex-end; align-items: center; }
-    /* Tasks list: actions spacing */
+
     .tasks-list .item-actions { display: inline-flex; gap: 1.75rem; align-items: center; }
-    /* Inline badges under dates in task items */
     .item-footer .dates .meta-badges { display: inline-flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem; flex-wrap: wrap; }
-    /* Przyciski w filtrach: trochę mniej paddingu (spójnie dla Filter i Clear) */
+
     .filter-actions button[type="submit"] { font-size: 1.08rem; padding: 0.75rem 1.15rem; }
     .filter-actions a.btn-outline { font-size: 1.02rem; padding: 0.75rem 1.15rem; }
-    /* Clear link: mniejszy padding góra/dół */
     .filter-actions a.btn-clear-link { padding: 0.5rem 1.0rem; }
-    /* Page header: title left, actions right */
+
     .page-header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; padding: 0 0.5rem; }
     .page-header .page-title { margin-bottom: 0; }
     .page-header .page-actions { justify-content: flex-end; }
-    /* Clickable titles without underline + hover color */
+
     .projects-card .item-title a,
     .tasks-list .item-title a { text-decoration: none; color: inherit; }
     .projects-card .item-title a:hover,
     .tasks-list .item-title a:hover { color: var(--primary); }
+
     @media (max-width: 900px) {
       .projects-card .list-item { grid-template-columns: 1fr; }
       .projects-card .list-badges, .projects-card .list-item-actions { justify-content: flex-start; text-align: left; }
     }
-    /* Unify font color in filter cards */
+
     .filter-card .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0.25rem 0; gap: 0.75rem; }
     .tasks-filter-card { padding-right: 0; max-width: 1200px; margin: 0 auto; }
     .tasks-page-header { max-width: 1200px; margin: 0 auto; padding: 0; margin-bottom: 0.6rem; }
     .tasks-page-header .add-task-btn { margin-right: 0; }
+
     .filter-card label,
     .filter-card input,
     .filter-card select,
-    .filter-card option { color: #4b5563; }
-    /* Comments form: buttons should not stretch full width */
+    .filter-card option { color: var(--text-muted); }
+
     .comments-actions .btn, .comments-actions .btn-outline { width: auto; font-size: 1.08rem; }
     .comments-actions { display: flex; gap: 0.5rem; }
-    /* Comments textarea: disable manual resize */
     .comments-section textarea,
     .detail-card-wide textarea[name="content"] { resize: none; }
-    .btn-clear { background: white; color: var(--primary); border: 1px solid var(--primary); }
+
+    /* ZMIANA: było background: white */
+    .btn-clear { background: var(--surface); color: var(--primary); border: 1px solid var(--primary); }
     .btn-clear:hover { background: var(--primary-light); }
-    
+
     .btn-cancel { padding: 0.6rem 0.8rem; min-width: 120px; }
-    
     .btn-yes { font-size: 1.15rem; }
-    
+
     .settings-page .task-card .actions .btn-outline[name="clear"],
     .settings-page .task-card .actions .btn-outline[name="clear_theme"] { font-size: 1.08rem; }
-    
-    /* Global Save button: narrower version (forms). Settings page overrides to match standard */
+
     .btn-outline.btn-save { padding: 0.6rem 0.8rem; font-size: 1.06rem; min-width: 120px; }
-    /* Settings: make Save like standard buttons */
     .settings-page .btn-outline.btn-save { padding: 0.75rem 1.5rem; min-width: 160px; font-size: inherit; }
-    
+
     .projects-card .list-item { min-height: 56px; }
     .projects-card .list-item > div { width: 100%; }
     .projects-card .list-item a { display: block; width: 100%; padding: 0.25rem 0; }
-    
-    .filter-card label,
-    .filter-card input,
-    .filter-card select { color: #4b5563; }
+
     .board-scroller{
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-left: 16px;        /* fix: nie ucina pierwszej kolumny (Urgent) */
-  padding-right: 16px;
-  padding-bottom: 12px;      /* miejsce na pasek scrolla */
-  scroll-padding-left: 16px; /* jeszcze pewniej */
-}
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-left: 0;
+      padding-right: 0;
+      padding-bottom: 12px;
+      scroll-padding-left: 16px;
+    }
 
-/* sam grid kolumn */
-.priority-grid.tasks-priority-grid{
-  display: grid !important;
-  grid-template-columns: repeat(5, minmax(300px, 1fr));
-  gap: 16px;
-  align-items: start;
+    .priority-grid.tasks-priority-grid{
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(300px, 1fr));
+      gap: 16px;
+      align-items: start;
+      min-width: max-content;
+    }
 
-  /* żeby grid nie "ściskał się" bez sensu i wymuszał poziomy scroll */
-  min-width: max-content;
-}
+    .priority-grid.tasks-priority-grid > .card{
+      min-width: 300px;
+      height: 520px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-2);
+    }
 
-/* pojedyncza kolumna */
-.priority-grid.tasks-priority-grid > .card{
-  min-width: 300px;       /* szerokość kolumny */
-  height: 520px;          /* stała wysokość jak Trello */
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  background: #f9fafb;
-}
+    .priority-grid.tasks-priority-grid .list-header{
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: inherit;
+      padding: 6px 0 10px;
+    }
 
-/* nagłówek kolumny */
-.priority-grid.tasks-priority-grid .list-header{
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: inherit;
-  padding: 6px 0 10px;
-}
+    .priority-grid.tasks-priority-grid .tasks-col-body{
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      max-height: none !important;
+      padding-right: 6px;
+    }
 
-/* scroll tylko listy zadań w kolumnie */
-.priority-grid.tasks-priority-grid .tasks-col-body{
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  max-height: none !important;
-  padding-right: 6px;
-}
+    .priority-grid.tasks-priority-grid .tasks-list{
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-/* “karty” zadań w stylu Trello */
-.priority-grid.tasks-priority-grid .tasks-list{
-  border: none;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+    .priority-grid.tasks-priority-grid .tasks-list .list-item{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 10px;
+    }
 
-.priority-grid.tasks-priority-grid .tasks-list .list-item{
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
-  padding: 10px;
-}
+    .priority-grid.tasks-priority-grid .tasks-list .list-item:last-child{
+      border-bottom: 1px solid var(--border);
+    }
 
-.priority-grid.tasks-priority-grid .tasks-list .list-item:last-child{
-  border-bottom: 1px solid var(--border);
-}
+    @media (max-width: 900px){
+      .priority-grid.tasks-priority-grid{
+        grid-template-columns: 1fr;
+        min-width: 0;
+      }
 
-/* responsywność: na małych ekranach jedna kolumna, bez poziomego scrolla */
-@media (max-width: 900px){
-  
+      .priority-grid.tasks-priority-grid > .card{
+        min-width: 0;
+        height: auto;
+      }
 
-  .priority-grid.tasks-priority-grid{
-    grid-template-columns: 1fr;
-    min-width: 0;
-  }
-
-  .priority-grid.tasks-priority-grid > .card{
-    min-width: 0;
-    height: auto; /* na mobile nie upieramy się na 520px */
-  }
-
-  .priority-grid.tasks-priority-grid .tasks-col-body{
-    overflow-y: visible;
-  }
-}
-    
+      .priority-grid.tasks-priority-grid .tasks-col-body{
+        overflow-y: visible;
+      }
+    }
+    .tasks-section,
+    .tasks-filter-card,
+    .tasks-stats,
+    .board-scroller{
+    max-width: 1600px;
+    margin-left: auto;
+    margin-right: auto;
+    }
     .search-input { background: url('data:image/svg+xml;utf8,\
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%234f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
         <circle cx="11" cy="11" r="8"/>\
         <line x1="21" y1="21" x2="16.65" y2="16.65"/>\
       </svg>') no-repeat 12px center; padding-left: 40px; background-size: 18px; }
-    /* Widen and center the top filter card to match severity grid width */
-    /* (reverted) filter-card width removed */
-    /* (remove actions-right; we use filter-actions for equal widths) */
-    /* Dark theme readability tweaks */
+
     .theme-dark .page-title,
     .theme-dark .card h3,
     .theme-dark .card p,
     .theme-dark .item-meta { color: var(--dark); }
+
     .theme-dark input,
     .theme-dark select,
     .theme-dark textarea,
     .theme-dark .form-control { background: #0b1220; color: var(--dark); border-color: #334155; }
+
     .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
     .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
   </style>
-  
+</head>
+
 <body class="theme-{{ request.session.theme|default:'light' }}" {% if request.session.bg_color %}style="--bg: {{ request.session.bg_color }}"{% endif %}>
   <nav>
     <div class="container nav-container">
@@ -1223,7 +1225,7 @@
       </div>
     </div>
   </nav>
-  
+
   <div class="container {% with name=request.resolver_match.url_name %}{% if name == 'project_list' %}project-page{% endif %}{% endwith %}">
     {% with name=request.resolver_match.url_name %}
       {% if name == 'list' or name == 'project_list' %}
@@ -1246,8 +1248,8 @@
             <p>Create, edit and organize your tasks in one place</p>
             <a href="{% url 'tasks:list' %}?view=content" class="btn">Go to tasks</a>
           </div>
-          
-            <div class="card">
+
+          <div class="card">
             <div class="card-icon">📁</div>
             <h3>Manage projects</h3>
             <p>Group tasks into projects for better organization</p>
@@ -1294,9 +1296,25 @@
       <span>© {% now "Y" %} ListToDo</span>
     </div>
   </footer>
+
+  <script>
+    function toggleExport() {
+      const menu = document.getElementById("export-menu");
+      menu.style.display = menu.style.display === "block" ? "none" : "block";
+    }
+
+    document.addEventListener("click", function (e) {
+      const wrapper = document.querySelector(".export-wrapper");
+      if (!wrapper || !wrapper.contains(e.target)) {
+        const menu = document.getElementById("export-menu");
+        if (menu) menu.style.display = "none";
+      }
+    });
+  </script>
   <script>
 function toggleExport() {
   const menu = document.getElementById("export-menu");
+  if (!menu) return;
   menu.style.display = menu.style.display === "block" ? "none" : "block";
 }
 
@@ -1308,6 +1326,111 @@ document.addEventListener("click", function (e) {
   }
 });
 
+document.addEventListener("DOMContentLoaded", function () {
+  const grid = document.querySelector(".tasks-priority-grid");
+  if (!grid) return;
+
+  const cards = Array.from(grid.querySelectorAll(":scope > .card"));
+  if (!cards.length) return;
+
+  // 1) Dodaj per-kolumna: licznik + toggle
+  cards.forEach((card) => {
+    const header = card.querySelector(".list-header");
+    const body = card.querySelector(".tasks-col-body");
+    if (!header || !body) return;
+
+    const items = body.querySelectorAll(".list-item").length;
+
+    // prawa strona nagłówka
+    let right = header.querySelector(".col-header-right");
+    if (!right) {
+      right = document.createElement("div");
+      right.className = "col-header-right";
+      right.style.display = "flex";
+      right.style.alignItems = "center";
+      right.style.gap = "10px";
+      header.appendChild(right);
+    }
+
+    
+
+  const count = document.createElement("span");
+  count.className = "col-count";
+
+// pokaż licznik tylko gdy > 1
+  if (items > 1) {
+    count.textContent = `(${items})`;
+  } else {
+    count.style.display = "none";
+  }
+
+
+    // toggle
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "col-toggle";
+    btn.textContent = "−";
+
+    btn.addEventListener("click", () => {
+      const collapsed = card.classList.toggle("col-collapsed");
+      btn.textContent = collapsed ? "+" : "−";
+    });
+
+    // wstawki
+    // Spróbuj dokleić licznik do tytułu (h3), a jak brak to wrzuć na prawo
+    const titleEl = header.querySelector("h3");
+    if (titleEl && !titleEl.querySelector(".col-count")) titleEl.appendChild(count);
+    else right.appendChild(count);
+
+    right.appendChild(btn);
+  });
+
+  // Helper: ustaw stan wszystkich kolumn
+  function setAll(collapsed) {
+    cards.forEach((card) => {
+      const btn = card.querySelector(".col-toggle");
+      if (!btn) return;
+      card.classList.toggle("col-collapsed", collapsed);
+      btn.textContent = collapsed ? "+" : "−";
+    });
+  }
+
+  // 2) Globalny pasek: "Zwiń wszystko / Rozwiń wszystko"
+  const controls = document.createElement("div");
+  controls.className = "board-controls";
+
+  const collapseAll = document.createElement("button");
+  collapseAll.type = "button";
+  collapseAll.className = "btn-mini";
+  collapseAll.textContent = "Collapse all";
+  collapseAll.addEventListener("click", () => setAll(true));
+
+  const expandAll = document.createElement("button");
+  expandAll.type = "button";
+  expandAll.className = "btn-mini";
+  expandAll.textContent = "Expand all";
+  expandAll.addEventListener("click", () => setAll(false));
+
+  controls.appendChild(collapseAll);
+  controls.appendChild(expandAll);
+
+  // Gdzie to wstawić:
+  // - preferuj istniejący nagłówek strony z akcjami (jeśli masz)
+  // - jak nie ma, wstaw nad boardem
+  const headerActions =
+    document.querySelector(".tasks-page-header .page-actions") ||
+    document.querySelector(".page-header .page-actions");
+
+  if (headerActions) {
+    headerActions.prepend(expandAll);
+    headerActions.prepend(collapseAll);
+    // usuwamy lokalny kontener (żeby nie dublować)
+    controls.remove();
+  } else {
+    // wstaw nad gridem (czyli nad kolumnami)
+    grid.parentNode.insertBefore(controls, grid);
+  }
+});
 </script>
 
 </body>
