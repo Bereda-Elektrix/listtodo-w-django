@@ -16,9 +16,13 @@ class ProjectTests(TestCase):
         data = {
             'name': 'New Project', 
             'description': 'Testing projects',
-            'priority': 2
+            'priority': 2,
+            'status': 'todo'
         }
         response = self.client.post(url, data)
+        if response.status_code != 302:
+            print(response.context['form'].errors)
+
         self.assertEqual(Project.objects.count(), 1)
         project = Project.objects.first()
         self.assertRedirects(response, reverse('tasks:project_detail', args=[project.id]))
