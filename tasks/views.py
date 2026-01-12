@@ -150,6 +150,10 @@ def task_list(request):
     for r in sprints_breakdown:
         r["pct"] = min(100, int(round(r["done_tasks"] * 100 / max_done)))
 
+    done_tasks = base_qs.filter(status="done")
+    if not show_done:
+        done_tasks = []
+
     return render(request, "tasks/list.html", {
         "priority_sections": priority_sections,
         "priorities": Task.PRIORITY,
@@ -168,7 +172,8 @@ def task_list(request):
             "status": status_filter,
             "show_done": show_done,
             "due": due_filter,
-        }
+        },
+        "done_tasks": done_tasks,
     })
 
 
@@ -442,13 +447,65 @@ def project_list(request):
         if s > 0:
             projects = projects.filter(sprint=s)
 
+    show_done = request.GET.get("show_done") == "1"
+
+    # Lista zakończonych projektów niezależnie od filtrów
+    done_projects = list(
+        Project.objects.filter(
+            Q(members=request.user) | Q(created_by=request.user),
+            done=True
+        ).order_by("name")
+    )
+
+    # Filtrowanie po statusie
+    status_filter = request.GET.get("status", "all")
+    if status_filter == "in_progress":
+        projects = projects.filter(status="in_progress")
+    elif status_filter == "todo":
+        projects = projects.filter(status="todo")
+    elif status_filter == "all":
+        # Wszystkie aktywne: "todo" + "in_progress"
+        projects = projects.filter(status__in=["todo", "in_progress"])
+
+    if not show_done:
+        projects = projects.filter(done=False)
+
+    projects = projects.filter(done=False)
+
+    due_filter = request.GET.get('due')
+
+    if due_filter and due_filter.isdigit():
+        days = int(due_filter)
+        today = timezone.localdate()
+
+        # Filtrowanie projektów z datą końcową w podanym przedziale
+        projects = projects.filter(
+            due_at__date__gte=today,
+            due_at__date__lte=today + timezone.timedelta(days=days),
+        )
+
+
+    # Filtrowanie po nazwie projektu
+    q = request.GET.get("q", "").strip()
+    if q:
+        projects = projects.filter(name__icontains=q)
+
+
+
+    # Sortowanie po done i nazwie (tak jak w tasks po status i name)
+    projects = projects.order_by("done", "name")
+
     context = {
         "projects": projects,
         "priorities": Project.PRIORITY,
+        "done_projects": done_projects,
         "filters": {
             "priority": priority_filter,
             "component": component,
             "sprint": sprint,
+            "status": status_filter,
+            "show_done": show_done,
+            "q": q,
         },
     }
     return render(request, "tasks/project_list.html", context)

@@ -3,9 +3,19 @@ from django.conf import settings
 from django.db import models
 
 class Project(models.Model):
+    STATUS_CHOICES = [
+        ("in_progress", "In Progress"),
+        ("todo", "To do"),
+    ]
+
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="in_progress",
+        verbose_name="Status:")
     PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
     priority = models.IntegerField(choices=PRIORITY, default=2)
     done = models.BooleanField(default=False)

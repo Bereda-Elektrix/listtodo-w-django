@@ -41,6 +41,27 @@
             </select>
         </div>
       </div>
+
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="all" {% if filters.status == "all" %}selected{% endif %}>All (To do + In progress)</option>
+          <option value="in_progress" {% if filters.status == "in_progress" %}selected{% endif %}>In progress</option>
+          <option value="todo" {% if filters.status == "todo" %}selected{% endif %}>To do</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="due">Due in (days)</label>
+        <select id="due" name="due">
+          <option value="" {% if not filters.due %}selected{% endif %}>Any</option>
+          <option value="7" {% if filters.due == "7" %}selected{% endif %}>Next 7 days</option>
+          <option value="14" {% if filters.due == "14" %}selected{% endif %}>Next 14 days</option>
+        </select>
+      </div>
+
+
+
       <div class="filters-inline" style="margin-top: 0.25rem;">
         <div class="keys keys-wide">
           <strong>Keys:</strong>
@@ -48,9 +69,13 @@
           <span class="badge badge-private">Private</span></span>
           <span class="key-item"><input type="checkbox" id="group" name="group" value="1" {% if filters.group %}checked{% endif %} />
           <span class="badge badge-group">Group</span></span>
-          <span class="key-item"><input type="checkbox" id="finished" name="finished" value="1" {% if filters.finished %}checked{% endif %} />
-          <span class="badge badge-finished">Finished</span></span>
+
+          <span class="key-item"><input type="checkbox" id="show_done" name="show_done" value="1" {% if filters.show_done %}checked{% endif %}><span class="badge badge-finished">Show completed</span></span>
+
         </div>
+
+
+
         <div class="actions filter-actions projects-filters" style="min-width: 320px;">
           <button class="btn-outline" type="submit">Filter</button>
           <a class="btn-outline btn-clear-link" href="{% url 'tasks:project_list' %}?view=content">Clear</a>
@@ -101,4 +126,44 @@
       {% endfor %}
     </ul>
   </div>
+
+{% if filters.show_done and done_projects %}
+  <div class="projects-section" style="margin-top: 2rem;">
+    <div class="card section-finished projects-card">
+      <div class="list-header">
+        <h3>Completed projects ({{ done_projects|length }})</h3>
+      </div>
+      <ul class="list">
+        {% for p in done_projects %}
+          <li class="list-item">
+            <div class="list-item-main" style="opacity:0.6;">
+              <div class="item-header">
+                <div class="item-title">
+                  <a href="{% url 'tasks:project_detail' p.pk %}">{{ p.name }}</a>
+                </div>
+              </div>
+              {% timezone "Europe/Warsaw" %}
+              <div class="item-meta">
+                completed: {% if p.updated_at %}{{ p.updated_at|date:"d-m-Y, H:i" }}{% else %}—{% endif %}
+              </div>
+              {% endtimezone %}
+            </div>
+            <div class="list-badges">
+              <span class="badge badge-finished">Finished</span>
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-item"><span class="muted">No completed projects.</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+
+
+
+
 {% endblock %}
+
+

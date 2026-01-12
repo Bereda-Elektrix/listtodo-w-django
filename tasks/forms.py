@@ -158,7 +158,7 @@ class ProjectForm(forms.ModelForm):
 
     class Meta:
         model = Project
-        fields = ["name", "description", "due_at","component", "sprint", "priority", "done", "work_with_others", "current_members"]
+        fields = ["name", "description", "due_at","component", "sprint", "priority", "status", "done", "work_with_others", "current_members"]
 
     def __init__(self, *args, **kwargs):
         self.request_user = kwargs.pop("request_user", None)
