@@ -560,6 +560,7 @@ def project_detail(request, pk):
         ("High", tasks.filter(priority=3)),
         ("Medium", tasks.filter(priority=2)),
         ("Low", tasks.filter(priority=1)),
+        #("All", tasks.filter(priority=0)), # Uncomment this when we're able to group all tasks to All category or change it to use priority_mapping just like in the Tasks
     ]
 
     if request.method == "POST":

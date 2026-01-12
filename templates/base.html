@@ -668,6 +668,31 @@
     margin: 0 auto;
     padding: 0 16px; /* żeby nie kleiło się do krawędzi */
   }
+  /* --------- */
+  /* Unifying the style for Kaban in the Projects section - JK :*/
+  .page-actions .btn-mini{
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--dark);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .page-actions .btn-mini:hover{
+    background: var(--primary-light);
+  }
+
+  .theme-dark .page-actions .btn-mini{
+    background: #0b1220;
+    border-color: #334155;
+    color: var(--dark);
+  }
+  .theme-dark .page-actions .btn-mini:hover{
+    background: #082f49;
+  }
+  /* --------- */
 
 /* Export + Add task też niech siedzą w tej samej szerokości */
   .tasks-page .page-actions{
@@ -1402,13 +1427,13 @@ document.addEventListener("DOMContentLoaded", function () {
   const collapseAll = document.createElement("button");
   collapseAll.type = "button";
   collapseAll.className = "btn-mini";
-  collapseAll.textContent = "Collapse all";
+  collapseAll.textContent = "Collapse All";
   collapseAll.addEventListener("click", () => setAll(true));
 
   const expandAll = document.createElement("button");
   expandAll.type = "button";
   expandAll.className = "btn-mini";
-  expandAll.textContent = "Expand all";
+  expandAll.textContent = "Expand All";
   expandAll.addEventListener("click", () => setAll(false));
 
   controls.appendChild(collapseAll);
@@ -1417,6 +1442,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // Gdzie to wstawić:
   // - preferuj istniejący nagłówek strony z akcjami (jeśli masz)
   // - jak nie ma, wstaw nad boardem
+  const boardScroller = document.querySelector(".board-scroller");
+  const tasksSection = document.querySelector(".tasks-section");
   const headerActions =
     document.querySelector(".tasks-page-header .page-actions") ||
     document.querySelector(".page-header .page-actions");
@@ -1426,9 +1453,12 @@ document.addEventListener("DOMContentLoaded", function () {
     headerActions.prepend(collapseAll);
     // usuwamy lokalny kontener (żeby nie dublować)
     controls.remove();
-  } else {
+  } else if (tasksSection && boardScroller) {
     // wstaw nad gridem (czyli nad kolumnami)
-    grid.parentNode.insertBefore(controls, grid);
+    tasksSection.insertBefore(controls, boardScroller); // This allows the buttons for Collapse and Expand to be inserted before the BoardScroller - JK
+  }
+    else {
+    grid.parentNode.parentNode.insertBefore(controls, grid.parentNode); // Fallback
   }
 });
 </script>

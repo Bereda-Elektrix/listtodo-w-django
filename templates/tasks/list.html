@@ -106,58 +106,7 @@
     </form>
   </div>
 
-  {% if request.GET.view %}
-    <!-- STATS -->
-    <div class="stats tasks-stats">
-      <div class="stat-card">
-        <span class="stat-number">{{ done_total }}</span>
-        <span class="stat-label">Tasks finished</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-number">{{ sprints_done }}</span>
-        <span class="stat-label">Sprints with finished tasks</span>
-      </div>
-    </div>
-
-    <!-- SPRINT PROGRESS -->
-    <details class="card compact-card tasks-sprint-card" open>
-      <summary class="tasks-sprint-summary">
-        <span class="tasks-sprint-title">Your sprint progress</span>
-        <span class="badge">{{ sprints_done }}</span>
-      </summary>
-
-      <div class="tasks-sprint-body">
-        <ul class="list">
-          {% for row in sprints_breakdown %}
-            <li class="list-item tasks-sprint-row">
-              <div class="tasks-sprint-left">
-                <strong>Sprint {{ row.sprint }}</strong>
-
-                <div class="tasks-progress-track">
-                  <div class="tasks-progress-bar" style="width: {{ row.pct }}%;"></div>
-                </div>
-
-                <div class="item-meta">{{ row.done_tasks }} finished tasks</div>
-              </div>
-
-              <div class="item-meta tasks-sprint-right">
-                {% if row.done_tasks >= 10 %}
-                  <span class="badge badge-finished">Strong</span>
-                {% elif row.done_tasks >= 5 %}
-                  <span class="badge badge-group">Good</span>
-                {% else %}
-                  <span class="badge badge-private">Light</span>
-                {% endif %}
-              </div>
-            </li>
-          {% empty %}
-            <li class="list-item"><span class="item-meta">No finished sprints yet.</span></li>
-          {% endfor %}
-        </ul>
-      </div>
-    </details>
-  {% endif %}
-
+  
   <!-- KANBAN BOARD -->
   <div class="tasks-section">
     <div class="board-scroller">
@@ -232,6 +181,58 @@
       </div>
     </div>
   </div>
+
+  {% if request.GET.view %}
+    <!-- STATS -->
+    <div class="stats tasks-stats">
+      <div class="stat-card">
+        <span class="stat-number">{{ done_total }}</span>
+        <span class="stat-label">Tasks finished</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">{{ sprints_done }}</span>
+        <span class="stat-label">Sprints with finished tasks</span>
+      </div>
+    </div>
+
+    <!-- SPRINT PROGRESS -->
+    <details class="card compact-card tasks-sprint-card" open>
+      <summary class="tasks-sprint-summary">
+        <span class="tasks-sprint-title">Your sprint progress</span>
+        <span class="badge">{{ sprints_done }}</span>
+      </summary>
+
+      <div class="tasks-sprint-body">
+        <ul class="list">
+          {% for row in sprints_breakdown %}
+            <li class="list-item tasks-sprint-row">
+              <div class="tasks-sprint-left">
+                <strong>Sprint {{ row.sprint }}</strong>
+
+                <div class="tasks-progress-track">
+                  <div class="tasks-progress-bar" style="width: {{ row.pct }}%;"></div>
+                </div>
+
+                <div class="item-meta">{{ row.done_tasks }} finished tasks</div>
+              </div>
+
+              <div class="item-meta tasks-sprint-right">
+                {% if row.done_tasks >= 10 %}
+                  <span class="badge badge-finished">Strong</span>
+                {% elif row.done_tasks >= 5 %}
+                  <span class="badge badge-group">Good</span>
+                {% else %}
+                  <span class="badge badge-private">Light</span>
+                {% endif %}
+              </div>
+            </li>
+          {% empty %}
+            <li class="list-item"><span class="item-meta">No finished sprints yet.</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </details>
+  {% endif %}
 
   <!-- COMPLETED TASKS SECTION -->
   {% if filters.show_done and done_tasks %}
