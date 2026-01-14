@@ -80,6 +80,7 @@ STATIC_URL = "static/"
 ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
 SECRET_KEY = "USUNIETO"
+#Hopefully this fixes the problem
 CSRF_TRUSTED_ORIGINS = ["https://listtodo-fqhtd2f6drg2cpe7.francecentral-01.azurewebsites.net"]
 
 TIME_ZONE = "Europe/Warsaw"
