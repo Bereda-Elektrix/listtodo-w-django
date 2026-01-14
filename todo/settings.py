@@ -72,10 +72,11 @@ else:
     EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
     DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
 # todo/settings.py
-# Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost
+# Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost 
+# Testujemy Continuous Deployment na Azure:
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "listtodo-fqhtd2f6drg2cpe7.francecentral-01.azurewebsites.net"]
 STATIC_URL = "static/"
-#STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev
+#STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev 
 ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
 SECRET_KEY = "USUNIETO"
@@ -85,3 +86,4 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
