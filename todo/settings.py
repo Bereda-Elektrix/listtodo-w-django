@@ -45,21 +45,9 @@ DATABASES = {
         'NAME': 'ListToDoDB',
         'HOST': 'listtodo.database.windows.net',
         'PORT': '1433',
-        'USER': '',
-        'PASSWORD': '',
         'OPTIONS': {
             'driver': 'ODBC Driver 18 for SQL Server',
-            'extra_params': (
-                'Authentication=ActiveDirectoryMsi;'
-                'Trusted_Connection=no;'
-                'Encrypt=yes;'
-                'TrustServerCertificate=no;'
-                if IS_AZURE else
-                'Authentication=ActiveDirectoryInteractive;'
-                'Trusted_Connection=no;'
-                'Encrypt=yes;'
-                'TrustServerCertificate=yes;'
-            ),
+            'extra_params': 'Authentication=ActiveDirectoryMsi;Encrypt=yes;TrustServerCertificate=no',
         },
     }
 }
