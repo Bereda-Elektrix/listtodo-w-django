@@ -4,4 +4,3 @@
 /tasks/migrations/__pycache__
 *.pyc
 /tasks/__pycache__
-db.sqlite3
