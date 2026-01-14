@@ -73,7 +73,7 @@ else:
     DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
 # todo/settings.py
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "listtodo-fqhtd2f6drg2cpe7.francecentral-01.azurewebsites.net"]
 STATIC_URL = "static/"
 #STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev
 ROOT_URLCONF = "todo.urls"
