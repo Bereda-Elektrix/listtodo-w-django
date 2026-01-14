@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 BASE_DIR = Path(__file__).resolve().parent.parent
+IS_AZURE = 'WEBSITE_INSTANCE_ID' in os.environ
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,11 +40,37 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 DATABASES = {
+    'default': {
+        'ENGINE': 'mssql',
+        'NAME': 'ListToDoDB',
+        'HOST': 'listtodo.database.windows.net',
+        'PORT': '1433',
+        'USER': '',
+        'PASSWORD': '',
+        'OPTIONS': {
+            'driver': 'ODBC Driver 18 for SQL Server',
+            'extra_params': (
+                'Authentication=ActiveDirectoryMsi;'
+                'Trusted_Connection=no;'
+                'Encrypt=yes;'
+                'TrustServerCertificate=no;'
+                if IS_AZURE else
+                'Authentication=ActiveDirectoryInteractive;'
+                'Trusted_Connection=no;'
+                'Encrypt=yes;'
+                'TrustServerCertificate=yes;'
+            ),
+        },
+    }
+}
+"""
+DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
     }
 }
+"""
 # Zalecane domyślne ID klucza głównego
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
