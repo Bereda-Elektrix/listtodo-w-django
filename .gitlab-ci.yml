@@ -1,11 +1,17 @@
-# Define the Docker image to use
 image: python:3.12.10
 
-# Define stages for the pipeline
+before_script:
+  - apt-get update -yq
+  - apt-get install -yq curl gnupg
+  - curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add -
+  - curl https://packages.microsoft.com/config/debian/11/prod.list > /etc/apt/sources.list.d/mssql-release.list
+  - apt-get update
+  - ACCEPT_EULA=Y apt-get install -y msodbcsql18
+  - pip install -r requirements.txt
+
 stages:
   - test
 
-# Define the test job
 run_tests:
   stage: test
   script:
