@@ -1,7 +1,7 @@
 from pathlib import Path
 import os
 BASE_DIR = Path(__file__).resolve().parent.parent
-IS_AZURE = 'WEBSITE_INSTANCE_ID' in os.environ
+ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,26 +39,37 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",      # <-- wymagane
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-DATABASES = {
-    'default': {
-        'ENGINE': 'mssql',
-        'NAME': 'ListToDoDB',
-        'HOST': 'listtodo.database.windows.net',
-        'PORT': '1433',
-        'OPTIONS': {
-            'driver': 'ODBC Driver 18 for SQL Server',
-            'extra_params': 'Authentication=ActiveDirectoryMsi;Encrypt=yes;TrustServerCertificate=no',
-        },
-    }
+if ON_AZURE: # AZURE SQL DB - JK
+    ALLOWED_HOSTS = [os.environ.get('WEBSITE_HOSTNAME'), '.azurewebsites.net', '169.254.131.4']
+    AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
+    CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
+    DATABASES = {
+        'default': {
+            'ENGINE': 'mssql',
+            'NAME': 'ListToDoDB',
+            'HOST': 'listtodo.database.windows.net',
+            'PORT': '1433',
+            'OPTIONS': {
+                'driver': 'ODBC Driver 18 for SQL Server',
+                'extra_params': 'Authentication=ActiveDirectoryMsi;Encrypt=yes;TrustServerCertificate=no',
+            },
+        }
 }
-"""
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+else:
+    # Local Settings, SQLite3
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+    CSRF_TRUSTED_ORIGINS = [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8080"
+    ]
+    DEBUG = True
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
+        }
     }
-}
-"""
 # Zalecane domyślne ID klucza głównego
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -89,14 +100,11 @@ else:
 # todo/settings.py
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost 
 # Testujemy Continuous Deployment na Azure:
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "169.254.131.4", "listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net"]
 STATIC_URL = "static/"
 #STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev 
 ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
 SECRET_KEY = "USUNIETO"
-#Hopefully this fixes the problem
-CSRF_TRUSTED_ORIGINS = ["https://listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net"]
 
 TIME_ZONE = "Europe/Warsaw"
 USE_TZ = True
