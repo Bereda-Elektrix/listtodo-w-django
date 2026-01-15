@@ -4,3 +4,5 @@
 /tasks/migrations/__pycache__
 *.pyc
 /tasks/__pycache__
+/.trae-venv
+/.trae-venv
