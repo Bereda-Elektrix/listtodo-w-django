@@ -267,3 +267,12 @@ URUCHAMIANIE TESTÓW JEDNOSTKOWYCH.:
 
 - python manage.py test -v 2 
 (Opcja verbose, dla konkretnego testu.: test -v 2 [tasks/accounts]) - Mechanika projektów jest częścią Tasków, dlatego uruchamiamy testy dla jednego i drugiego.
+
+BUDOWANIE APLIKACJI PRZY POMOCY DOCKERA:
+- Aplikacja została zahostowana pod adresem: https://listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net/?view=content
+- Aby wprowadzać zmiany należy przejść do brancha project_demonstration
+- Następnie przy pomocy WSL klonujemy repozytorium z powyższego brancha
+- W Linux Subsystem odpalamy Dockera:
+  - docker build -t nexreon/listtodo-app:v1 .
+  - docker push nexreon/listtodo-app:v1
+- Po tych dwóch poleceniach prośba o powiadomienie mnie aby odpalić aplikację jeszcze raz

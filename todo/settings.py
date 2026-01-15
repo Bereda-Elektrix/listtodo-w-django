@@ -89,14 +89,14 @@ else:
 # todo/settings.py
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost 
 # Testujemy Continuous Deployment na Azure:
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "listtodo-fqhtd2f6drg2cpe7.francecentral-01.azurewebsites.net"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "169.254.131.4", "listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net"]
 STATIC_URL = "static/"
 #STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev 
 ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
 SECRET_KEY = "USUNIETO"
 #Hopefully this fixes the problem
-CSRF_TRUSTED_ORIGINS = ["https://listtodo-fqhtd2f6drg2cpe7.francecentral-01.azurewebsites.net"]
+CSRF_TRUSTED_ORIGINS = ["https://listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net"]
 
 TIME_ZONE = "Europe/Warsaw"
 USE_TZ = True
