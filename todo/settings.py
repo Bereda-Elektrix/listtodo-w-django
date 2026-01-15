@@ -1,5 +1,5 @@
 from pathlib import Path
-import os
+import os, sys
 BASE_DIR = Path(__file__).resolve().parent.parent
 ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
 
@@ -64,10 +64,16 @@ else:
         "http://localhost:8080"
     ]
     DEBUG = True
+    if getattr(sys, 'frozen', False):
+        user_home = os.path.expanduser("~")
+        db_path = os.path.join(user_home, 'ListToDo_database.sqlite3')
+    else:
+        db_path = os.path.join(BASE_DIR, 'db.sqlite3')
+
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
+            'NAME': db_path,
         }
     }
 # Zalecane domyślne ID klucza głównego

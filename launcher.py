@@ -8,8 +8,13 @@ def open_browser():
     webbrowser.open("http://127.0.0.1:8000")
 
 if __name__ == "__main__":
-    sys.path.append(os.getcwd())
-    
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "todo.settings")
     Timer(2, open_browser).start()
-    execute_from_command_line(["manage.py", "runserver", "8000", "--noreload"])
+    
+    execute_from_command_line([
+        "manage.py", 
+        "runserver", 
+        "8000", 
+        "--noreload", 
+        "--quiet"
+    ])
