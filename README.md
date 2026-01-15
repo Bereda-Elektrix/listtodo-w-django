@@ -276,3 +276,10 @@ BUDOWANIE APLIKACJI PRZY POMOCY DOCKERA:
   - docker build -t nexreon/listtodo-app:v1 .
   - docker push nexreon/listtodo-app:v1
 - Po tych dwóch poleceniach prośba o powiadomienie mnie aby odpalić aplikację jeszcze raz
+
+KOMPILOWANIE DO .EXE:
+- Wykonać polecenie:
+
+pyinstaller --onefile --noconsole --add-data "db.sqlite3;." --add-data "static;static" --add-data "templates;templates" --add-data "accounts;accounts" --add-data "tasks;tasks" --add-data "todo;todo" launcher.py
+
+- Wymagana biblioteka pyinstaller. Ustawienia instalatora w launcher.py

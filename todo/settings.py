@@ -66,7 +66,7 @@ else:
     DEBUG = True
     if getattr(sys, 'frozen', False):
         user_home = os.path.expanduser("~")
-        db_path = os.path.join(user_home, 'ListToDo_database.sqlite3')
+        db_path = os.path.join(os.path.dirname(sys.executable), 'db.sqlite3')
     else:
         db_path = os.path.join(BASE_DIR, 'db.sqlite3')
 
