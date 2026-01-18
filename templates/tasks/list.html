@@ -127,11 +127,14 @@
             <div class="tasks-col-body">
               <ul class="tasks-list">
                 {% for t in group %}
-                  <li class="list-item" data-task-id="{{ t.id }}">
+                  <li class="list-item {% if t.is_blocked and t.status != 'done' %}is-blocked-style{% endif %}" data-task-id="{{ t.id }}">
                     <div class="list-item-main">
 
                       <div class="item-header">
                         <div class="item-title">
+                          {% if t.is_blocked and t.status != 'done' %}
+                            <span title="This task has unfinished dependencies" style="cursor:help;">🔒</span>
+                          {% endif %}
                           <a href="{% url 'tasks:detail' t.pk %}">{{ t.title }}</a>
                         </div>
                         <div class="item-actions">
@@ -139,6 +142,17 @@
                           <a class="btn-link" href="{% url 'tasks:delete' t.pk %}">Delete</a>
                         </div>
                       </div>
+
+                      {% if t.dependencies.exists and t.status != 'done' %}
+                        <div class="dependency-info" style="font-size: 0.75rem; margin-top: 5px; padding: 4px; background: rgba(0,0,0,0.03); border-radius: 4px;">
+                          <strong style="color: var(--text-muted);">Depends on:</strong>
+                          {% for dep in t.dependencies.all %}
+                            <span class="{% if dep.status == 'done' %}text-success{% else %}text-danger{% endif %}">
+                              {{ dep.title }}{% if not forloop.last %}, {% endif %}
+                            </span>
+                          {% endfor %}
+                        </div>
+                      {% endif %}
 
                       <div class="item-footer">
                         <div class="dates">
@@ -156,17 +170,18 @@
                         </div>
 
                         <div class="status-right">
-                          {% if t.status == "done" %}
+                          {% if t.is_blocked and t.status != 'done' %}
+                            <span class="badge" style="background-color: #ffc107; color: #000;">Blocked</span>
+                          {% elif t.status == "done" %}
                             <span class="badge badge-finished">Finished</span>
                           {% endif %}
+                          
                           {% if t.project or t.assignees.all %}
                             <span class="badge badge-group">Group</span>
                           {% else %}
                             <span class="badge badge-private">Private</span>
                           {% endif %}
                         </div>
-                      </div>
-
                     </div>
                   </li>
                 {% empty %}

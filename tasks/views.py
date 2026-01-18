@@ -335,7 +335,7 @@ def task_create(request):
         form = PersonalTaskForm(request_user=request.user)
 
     cancel_url = f"{reverse('tasks:list')}?view=content"
-    return render(request, "tasks/form.html", {"form": form, "title": "Add task", "cancel_url": cancel_url})
+    return render(request, "tasks/task_form.html", {"form": form, "title": "Add task", "cancel_url": cancel_url})
 
 
 @login_required
@@ -359,10 +359,12 @@ def task_update(request, pk):
         form = FormClass(request.POST, instance=t, **form_kwargs)
         if form.is_valid():
             obj = form.save(commit=False)
-            obj.user = t.user
-            obj.project = t.project
-            obj.save()
-            form.save_m2m()
+            if obj is not None:
+                obj.user = t.user
+                obj.project = t.project
+                obj.save()
+                form.save_m2m()
+
             if t.project and hasattr(form, "cleaned_state_allows_assignees") and form.cleaned_state_allows_assignees():
                 for u in form.cleaned_data.get("assignees", []):
                     t.project.members.add(u)
@@ -371,7 +373,7 @@ def task_update(request, pk):
         form = FormClass(instance=t, **form_kwargs)
 
     cancel_url = reverse("tasks:project_detail", args=[t.project.pk]) if t.project else f"{reverse('tasks:list')}?view=content"
-    return render(request, "tasks/form.html", {"form": form, "title": "Edit task", "cancel_url": cancel_url})
+    return render(request, "tasks/task_form.html", {"form": form, "title": "Edit task", "cancel_url": cancel_url})
 
 
 @login_required
@@ -407,15 +409,16 @@ def task_detail(request, pk):
 
 @login_required
 def task_delete(request, pk):
-    t = get_object_or_404(Task.objects.select_related("project", "user"), pk=pk)
+    try:
+        t = Task.objects.select_related("project", "user").get(pk=pk)
+    except Task.DoesNotExist:
+        return redirect(f"{reverse('tasks:list')}?view=content")
     allowed = (t.user_id == request.user.id) or (t.project and t.project.created_by_id == request.user.id)
     if not allowed:
-        return HttpResponseForbidden("Nie masz uprawnień do usunięcia tego zadania.")
-
+        return HttpResponseForbidden("You don't have access to delete this task.")
     if request.method == "POST":
         t.delete()
         return redirect(f"{reverse('tasks:list')}?view=content")
-
     return render(request, "tasks/confirm_delete.html", {"task": t})
 
 
@@ -631,7 +634,7 @@ def project_task_create(request, pk):
         form = ProjectTaskForm(project=p)
 
     cancel_url = reverse("tasks:project_detail", args=[p.pk])
-    return render(request, "tasks/form.html", {
+    return render(request, "tasks/task_form.html", {
         "form": form,
         "title": f"New task in: {p.name}",
         "cancel_url": cancel_url,

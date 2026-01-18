@@ -39,6 +39,26 @@ class Project(models.Model):
 class Task(models.Model):
     PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
 
+    delete_on_completion = models.BooleanField(
+        default=False, 
+        help_text="Check this to permanently delete the task once it is marked as Done."
+    )
+
+    dependencies = models.ManyToManyField(
+        'self',
+        symmetrical=False,
+        related_name='blocked_tasks', # This will help us keep track of tasks which need to be done in steps, eg. "Make Pancakes" must be done after finishing "Buy Milk", "Go To Shop" tasks. - JK
+        blank=True,
+        help_text="Tasks which must be done before starting this one."
+    )
+    @property
+    def is_blocked(self):
+        if not self.pk:
+            return False
+        return self.dependencies.filter(status__in=['todo', 'in_progress']).exists()
+    def __str__(self):
+        return self.title # Property is_blocked for all tasks. We won't be adding this to the STATUS_CHOICES to prevent manual error from users.
+
     SEVERITY = [
         ("low", "Low"),
         ("medium", "Medium"),

@@ -7,20 +7,27 @@
 
 <div class="task-grid">
   <div class="task-card uniform-height">
-    <h3>Change background color</h3>
-    <p class="item-meta">Pick a color used as the app background.</p>
-    <form method="post" style="margin-top: 1rem;">
-      {% csrf_token %}
-      <div class="form-group">
-        <label for="bg_color">Background color</label>
-        <input type="color" id="bg_color" name="bg_color" value="{{ current_color|default:'#ffffff' }}" class="form-control" style="max-width: 200px;" />
-      </div>
-      <div class="actions" style="margin-top: auto;">
-        <button type="submit" class="btn-outline btn-save">Save</button>
-        <button type="submit" name="clear" value="1" class="btn-outline">Clear</button>
-      </div>
+    <h3>Application Background</h3>
+    <p class="item-meta">Choose a custom color for your workspace.</p>
+    
+    <form method="post" style="margin-top: 1.5rem; flex-grow: 1; display: flex; flex-direction: column;">
+        {% csrf_token %}
+        <div class="form-group" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+            <input type="color" id="bg_color" name="bg_color" 
+                value="{{ current_color|default:'#ffffff' }}" 
+                class="color-circle-input">
+            <div>
+                <label for="bg_color" style="display: block; font-weight: 600;">Current Selection</label>
+                <span class="item-meta">{{ current_color|default:'#ffffff' }}</span>
+            </div>
+        </div>
+
+        <div class="actions" style="margin-top: auto; display: flex; gap: 0.5rem;">
+            <button type="submit" class="btn-outline btn-save" style="flex: 2;">Apply Color</button>
+            <button type="submit" name="clear" value="1" class="btn-outline" style="flex: 1;">Reset</button>
+        </div>
     </form>
-  </div>
+</div>
 
   <div class="task-card uniform-height">
     <h3>Change theme</h3>
@@ -32,7 +39,6 @@
         <select id="theme" name="theme" class="form-control" style="max-width: 240px;">
           <option value="light" {% if current_theme == 'light' %}selected{% endif %}>Light</option>
           <option value="dark" {% if current_theme == 'dark' %}selected{% endif %}>Dark</option>
-          <option value="blue" {% if current_theme == 'blue' %}selected{% endif %}>Blue</option>
         </select>
       </div>
       <div class="actions" style="margin-top: auto;">
@@ -40,6 +46,24 @@
       </div>
     </form>
   </div>
+
+  <div class="task-card uniform-height">
+    <h3>Logo Hue</h3>
+    <p class="item-meta">Slide to change the color theme of the ListToDo logo.</p>
+    
+    <div style="margin-top: 1.5rem;">
+        <input type="range" id="hue_slider" min="0" max="360" value="230" 
+               style="width: 100%; cursor: pointer;"
+               oninput="updateLogoHue(this.value)">
+        
+        <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
+            <span class="item-meta">Red</span>
+            <span class="item-meta">Green</span>
+            <span class="item-meta">Blue</span>
+            <span class="item-meta">Red</span>
+        </div>
+    </div>
+</div>
 
   <div class="task-card uniform-height">
     <h3>Change password</h3>

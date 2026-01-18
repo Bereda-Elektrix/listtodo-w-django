@@ -1,5 +1,6 @@
 # tasks/forms.py
 from django import forms
+from django.db import models
 from django.contrib.auth import get_user_model
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
@@ -10,6 +11,25 @@ User = get_user_model()
 DATETIME_INPUT_FORMAT = "%Y-%m-%dT%H:%M"
 
 class PersonalTaskForm(forms.ModelForm):
+    title = forms.CharField(
+        max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Enter task title...'})
+    )
+    description = forms.CharField(
+        max_length=2000, 
+        widget=forms.Textarea(attrs={'rows': 8}),
+        required=False
+    )
+    sprint = forms.IntegerField(
+        min_value=0,
+        max_value=9999, 
+        required=False
+    )
+    component = forms.CharField(
+        max_length=30, 
+        required=False
+    )
+
     due_at = forms.DateTimeField(
         required=True,
         widget=forms.DateTimeInput(
@@ -19,6 +39,8 @@ class PersonalTaskForm(forms.ModelForm):
         input_formats=["%Y-%m-%dT%H:%M"],
     )
     share_with_others = forms.BooleanField(required=False, label="Work on this task with others")
+    delete_on_completion = models.BooleanField(default=False, verbose_name="Delete once finished") # Additional option for user comfort - JK 
+    
     invite_emails = forms.CharField(
         required=False,
         label="Invite new users (emails)",
@@ -31,18 +53,39 @@ class PersonalTaskForm(forms.ModelForm):
         label="Currently Assigned"
     )
 
+    dependencies = forms.ModelMultipleChoiceField(
+        queryset=Task.objects.none(),
+        required=False,
+        label="Depends on (Blocked by)",
+        widget=forms.SelectMultiple(attrs={"size": 4, "class": "form-control select-multi"}),
+        help_text="Hold Ctrl/Cmd to select multiple tasks."
+    )
+
     class Meta:
         model = Task
         fields = [
             "title", "description", "due_at",
             "component", "sprint",
             "priority", "status",
-            "share_with_others", "current_assignees"
+            "share_with_others", "current_assignees",
+            "dependencies",
+            "delete_on_completion",
         ]
 
     def __init__(self, *args, **kwargs):
         self.request_user = kwargs.pop("request_user", None)
         super().__init__(*args, **kwargs)
+
+        if self.request_user:
+            dep_qs = Task.objects.filter(
+                models.Q(user=self.request_user) | models.Q(assignees=self.request_user)
+            ).distinct()
+            
+            if self.instance and self.instance.pk:
+                dep_qs = dep_qs.exclude(pk=self.instance.pk)
+            
+            self.fields['dependencies'].queryset = dep_qs
+
         if self.instance and self.instance.pk:
             # Exclude self from UI list to prevent self-assignment clutter
             assigned_others = self.instance.assignees.exclude(id=self.request_user.id)
@@ -65,9 +108,32 @@ class PersonalTaskForm(forms.ModelForm):
             except (ValidationError, User.DoesNotExist):
                 raise forms.ValidationError(f"User {email} is not registered.")
         return valid_users
+    
+    def clean_dependencies(self):
+        dependencies = self.cleaned_data.get("dependencies")
+        if self.instance.pk and self.instance in dependencies:
+            raise forms.ValidationError("A task cannot depend on itself.")
+        
+        for dep in dependencies:
+            if dep.dependencies.filter(pk=self.instance.pk).exists():
+                raise forms.ValidationError(f"Circular dependency detected: {dep.title} already depends on this task.")
+        
+        return dependencies
+
+    def clean_status(self):
+        status = self.cleaned_data.get("status")
+        if status == 'done' and self.instance.pk and self.instance.is_blocked:
+            raise forms.ValidationError(
+                "This task is blocked. Complete all 'Depends on' tasks before marking this as done."
+            )
+        return status
 
     def save(self, commit=True):
         inst = super().save(commit=False)
+        if inst.status == 'done' and inst.delete_on_completion:
+            if inst.pk: # Delete a task which is done and has the delete_on_completion tag
+                inst.delete()
+                return None
         def save_m2m_custom():
             old_assignees = set(inst.assignees.all())
             # Use sets to automatically prevent "double assignment"
@@ -82,7 +148,11 @@ class PersonalTaskForm(forms.ModelForm):
             removed = old_assignees - all_current
             still_assigned = all_current & old_assignees
 
-            inst.assignees.set(list(all_current))
+            inst.assignees.set(list(all_current)) # Instantiate asignees here, then move to dependencies
+
+            new_dependencies = self.cleaned_data.get("dependencies")
+            if new_dependencies is not None:
+                inst.dependencies.set(new_dependencies)
             
             details = {
                 'description': inst.description,
@@ -104,7 +174,9 @@ class PersonalTaskForm(forms.ModelForm):
 
         if commit:
             inst.save()
-            save_m2m_custom()
+            if hasattr(self, 'save_m2m'):
+                self.save_m2m()
+            return inst
         else:
             self.save_m2m = save_m2m_custom
         return inst
