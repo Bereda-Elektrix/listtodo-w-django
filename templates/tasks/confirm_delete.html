@@ -1,15 +1,62 @@
-{% extends "base.html" %}{% block content %}
+{% extends "base.html" %}
+{% block content %}
 <div class="page-header">
   <h2 class="page-title">Delete task?</h2>
 </div>
 
 <div class="card filter-card" style="max-width: 560px; margin: 0 auto;">
   <p>Are you sure you want to delete <strong>{{ task.title }}</strong>?</p>
-  <form method="post" style="margin-top:1rem">{% csrf_token %}
+  
+  <form id="delete-form" method="post" style="margin-top:1rem">
+    {% csrf_token %}
     <div class="actions" style="gap: 0.75rem;">
-      <button class="btn-outline btn-yes" type="submit">Yes, delete</button>
-      <a class="btn-outline btn-cancel" href="{% url 'tasks:list' %}?view=content">Cancel</a>
+      <button id="delete-button" class="btn-outline btn-yes" type="submit">Yes, delete</button>
+      <a id="cancel-link" class="btn-outline btn-cancel" href="{% url 'tasks:list' %}?view=content">Cancel</a>
     </div>
   </form>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const deleteForm = document.getElementById('delete-form');
+        const deleteBtn = document.getElementById('delete-button');
+        const cancelLink = document.getElementById('cancel-link');
+        let isProcessing = false;
+
+        function lockInterface() {
+            if (isProcessing) return false;
+            isProcessing = true;
+            if (deleteBtn) {
+                deleteBtn.disabled = true;
+                deleteBtn.innerText = "Processing...";
+                deleteBtn.style.opacity = "0.5";
+                deleteBtn.style.cursor = "not-allowed";
+            }
+            if (cancelLink) {
+                cancelLink.style.opacity = "0.5";
+                cancelLink.style.pointerEvents = "none";
+                cancelLink.style.cursor = "not-allowed";
+            }
+            return true;
+        }
+        if (deleteForm) {
+            deleteForm.addEventListener('submit', function(e) {
+                if (isProcessing) {
+                    e.preventDefault();
+                    return false;
+                }
+                lockInterface();
+            });
+        }
+        if (cancelLink) {
+            cancelLink.addEventListener('click', function(e) {
+                if (isProcessing) {
+                    e.preventDefault();
+                    return false;
+                }
+                lockInterface();
+            });
+        }
+    });
+</script>
 {% endblock %}

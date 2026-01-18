@@ -7,6 +7,15 @@
   <title>ListToDo – Task Management</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%232563eb'/%3E%3Cpath d='M10 8v16h12' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
   <style>
+    * { 
+    box-sizing: border-box !important; 
+    }
+
+    html, body {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden; /* This kills the horizontal scroller for good */
+    }
     :root {
       --primary: #4f46e5;
       --primary-dark: #4338ca;
@@ -23,6 +32,7 @@
       --surface: #ffffff;
       --surface-2: #f9fafb;
       --text-muted: #4b5563;
+      --logo-gradient: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
     }
 
     body.theme-light { --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
@@ -66,10 +76,11 @@
     }
 
     .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 0 20px;
-      flex: 1;
+    width: 100%;
+    /* Increase this from 1200px to something much wider, or remove it */
+    max-width: 1600px; 
+    margin: 0 auto;
+    padding: 0 2rem;
     }
     .project-page { max-width: 1400px; }
 
@@ -93,16 +104,19 @@
     }
 
     .logo {
-      font-size: 1.6rem;
-      font-weight: 800;
-      background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: transparent;
-      letter-spacing: 0.3px;
+        padding-left: 2rem;
+        font-size: 1.6rem;
+        font-weight: 800;
+        /* CHANGE THIS LINE to use the variable */
+        background: var(--logo-gradient); 
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        letter-spacing: 0.3px;
     }
     .logo:hover { filter: brightness(1.08); }
+
 
     .nav-links {
       display: flex;
@@ -181,6 +195,31 @@
       font-weight: 600;
       margin-bottom: 1rem;
       color: var(--dark);
+    }
+
+    /* Colour Selection Circle: JK */
+    .color-circle-input {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 80px;
+    height: 80px;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    }
+
+    /* The actual "color swatch" inside the input for Chrome/Safari */
+    .color-circle-input::-webkit-color-swatch {
+        border-radius: 50%;
+        border: 3px solid #e2e8f0;
+    }
+
+    /* The "color swatch" for Firefox */
+    .color-circle-input::-moz-color-swatch {
+        border-radius: 50%;
+        border: 3px solid #e2e8f0;
     }
 
     /* ZMIANA: było #374151 */
@@ -366,15 +405,6 @@
       font-weight: 500;
     }
 
-    @media (max-width: 768px) {
-      .nav-container { flex-direction: column; gap: 1rem; }
-      .nav-links { gap: 1rem; }
-      .hero h1 { font-size: 2rem; }
-      .hero p { font-size: 1rem; }
-      .hero-buttons { flex-direction: column; align-items: center; }
-      .btn { width: auto; min-width: 160px; }
-    }
-
     @media (max-width: 540px) {
       .team-floating { display: none; }
       .dashboard { grid-template-columns: 1fr; }
@@ -453,11 +483,21 @@
       background: var(--primary);
     }
 
-    .tasks-priority-grid .card{
-      display:flex;
-      flex-direction:column;
-      min-height: 420px;
-    }
+    tasks-priority-grid {
+    display: flex !important;
+    gap: 1.5rem;
+    align-items: flex-start;
+    /* This ensures that if the screen is massive, 
+       the cards don't stretch to ridiculous widths */
+    justify-content: center; 
+}
+
+.tasks-priority-grid .card {
+    flex: 1;
+    /* This keeps the card from getting too skinny OR too wide */
+    min-width: 320px;
+    max-width: 500px; 
+}
 
     .tasks-priority-grid .list-header{
       position: sticky;
@@ -608,6 +648,34 @@
     background: #082f49;
   }
 
+  /* Zablokowane Zadania */
+  .is-blocked-style {
+    opacity: 0.8;
+    border-left: 4px solid #ffc107 !important; 
+  }
+  .text-success { color: #28a745; }
+  .text-danger { color: #dc3545; }
+
+  .select-multi {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border); /* Or #ddd */
+    border-radius: 8px;
+    background-color: #fff;
+    font-family: inherit;
+    color: #333;
+  }
+
+  .select-multi option {
+      padding: 6px 10px;
+      border-bottom: 1px solid #f0f0f0;
+  }
+
+  .select-multi option:checked {
+      background-color: #eef2ff; /* Light blue highlight */
+      color: #4f46e5;
+  }
+
 /* Nagłówek: tytuł po lewej, przyciski po prawej */
   .tasks-priority-grid .list-header{
     display: flex;
@@ -664,7 +732,7 @@
     background: #082f49;
   }
   .tasks-page{
-    max-width: 1600px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 0 16px; /* żeby nie kleiło się do krawędzi */
   }
@@ -878,6 +946,27 @@
     .theme-dark .filter-card input,
     .theme-dark .filter-card select,
     .theme-dark .filter-card option { color: #ffffff; }
+
+    .calendar-item.item-done {
+    background-color: #d1fae5 !important; /* Calendar Done Tasks - JK */ 
+    color: #065f46 !important;          
+    border-left: 4px solid #10b981;         
+    opacity: 0.8;                         
+    }
+    .calendar-item.item-done:hover {
+        background-color: #a7f3d0 !important;             
+    }
+
+    .calendar-item.item-blocked {
+    background-color: #fef3c7 !important;  /* Calendar Blocked Tasks - JK */
+    color: #92400e !important;           
+    border-left: 4px solid #f59e0b;                 
+    }
+
+    .calendar-item.item-blocked:hover {
+        background-color: #fde68a !important;
+        cursor: help; 
+    }
 
     .calendar-nav { display: grid; grid-template-rows: auto auto; gap: 0.25rem; align-items: start; justify-items: center; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--primary-light); }
     .theme-dark .calendar-nav { background: #0c4a6e; }
@@ -1133,14 +1222,70 @@
       scroll-padding-left: 16px;
     }
 
-    .priority-grid.tasks-priority-grid{
-      display: grid !important;
-      grid-template-columns: repeat(5, minmax(300px, 1fr));
-      gap: 16px;
-      align-items: start;
-      min-width: max-content;
+.tasks-priority-grid {
+    display: flex !important;
+    gap: 1.5rem;
+    /* KEY: align-items: flex-start ensures cards don't stretch to match 
+       the tallest neighbor or the container height */
+    align-items: flex-start !important; 
+    min-height: auto !important; /* Remove the 70vh wall */
+    padding-bottom: 2rem;
+}
+
+.tasks-priority-grid .card {
+    flex: 1;
+    min-width: 320px;
+    height: auto !important; /* Allow the card to be short if the list is short */
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    min-height:500px;
+    max-height:500px;
+    max-width:200px;
+    overflow: hidden;
+}
+
+/* The Slat Appearance */
+.tasks-priority-grid .card.col-collapsed {
+    flex: 0 0 60px !important;
+    min-width: 60px !important;
+    /* Limit the slat height so it doesn't look like a long empty spear */
+    max-height: 500px !important; 
+    background: var(--light);
+    cursor: pointer;
+    align-self: flex-start; /* Keep it at the top */
+}
+
+.col-collapsed .list-header {
+    writing-mode: vertical-lr;
+    text-orientation: mixed;
+    height: 100%;
+    padding: 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    /* Hide contents and rotate header */
+    .col-collapsed .tasks-col-body, 
+    .col-collapsed .col-count,
+    .col-collapsed .list-header button:not(.col-toggle) {
+        display: none !important;
     }
 
+    .col-collapsed .list-header {
+        writing-mode: vertical-lr; /* Rotates the title vertically */
+        text-orientation: mixed;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+.tasks-list {
+    overflow-y: auto; /* Adds the scroller only inside the card if needed */
+    flex-grow: 1;
+}
     .priority-grid.tasks-priority-grid > .card{
       min-width: 300px;
       height: 520px;
@@ -1209,6 +1354,164 @@
     margin-left: auto;
     margin-right: auto;
     }
+    /* Automatically adjust text colour according to bg */
+    .page-title, .item-meta, h3 {
+    mix-blend-mode: exclusion;
+    color: rgb(199, 209, 240); 
+    }
+/* ============================================================
+   BURGER MENU
+   ============================================================ */
+/* --- Desktop Default (Hidden Overlays) --- */
+.menu-toggle {
+    display: none; /* Always hide on desktop */
+    background: none;
+    border: none;
+    font-size: 2rem;
+    cursor: pointer;
+    color: var(--primary);
+}
+
+/* Ensure Desktop links are visible and NOT an overlay */
+.nav-links {
+    display: flex !important; 
+    flex-direction: row;
+    position: static; /* Removes the absolute overlay */
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+}
+
+/* --- Mobile Specific Fixes --- */
+@media (max-width: 768px) {
+    .menu-toggle {
+        display: block !important; /* Bring burger back only on mobile */
+    }
+
+    .nav-links {
+        display: none !important; /* Hide by default on mobile */
+        flex-direction: column !important;
+        position: absolute !important;
+        top: 72px;
+        left: 0;
+        right: 0;
+        background: var(--surface) !important;
+        padding: 1.5rem !important;
+        box-shadow: var(--shadow-lg) !important;
+        z-index: 2000;
+    }
+
+    /* JavaScript will show this */
+    .nav-links.mobile-open {
+        display: flex !important;
+    }
+}
+
+/* ============================================================
+   MOBILE VERSION
+   ============================================================ */
+
+/* Global Anti-Wobble */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 768px) {
+    /* 1. Nav & Burger Fix */
+    .nav-container {
+        padding: 0 16px !important;
+        height: 72px;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+    }
+
+    .nav-links {
+        display: none; 
+        flex-direction: column !important;
+        position: absolute;
+        top: 72px; left: 0; right: 0;
+        background: var(--surface);
+        padding: 0.5rem 1rem !important;
+        border-bottom: 2px solid var(--primary);
+        box-shadow: var(--shadow-lg);
+        z-index: 1001;
+    }
+
+    .nav-links.mobile-open { display: flex !important; }
+
+    /* 2. Unified Card Sizing */
+    .container { padding: 1rem !important; }
+
+    .card, .tasks-filter-card, .tasks-sprint-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 0 1rem 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 3. Task Board Stacking */
+    .tasks-priority-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1rem !important;
+        /* Reset any grid-specific properties */
+        grid-template-columns: 1fr !important; 
+    }
+
+    /* 4. Calendar Horizontal Swipe Fix */
+    .calendar-page .card {
+        overflow-x: auto !important; 
+        display: block !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 8px !important;
+        border: 1px solid var(--border);
+    }
+
+    /* Forces the grid to be wide enough to swipe */
+    .calendar-grid, .weekdays-row {
+        min-width: 750px !important; 
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+    }
+
+    .calendar-controls {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.5rem;
+        text-align: center;
+    }
+
+    /* 5. Sprint Card Refinement */
+    .tasks-sprint-summary {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+    }
+
+    .tasks-sprint-row {
+        flex-direction: column !important;
+        gap: 4px !important;
+    }
+
+    .tasks-sprint-left { width: 100% !important; }
+    .tasks-sprint-right { text-align: right !important; font-size: 0.75rem; }
+    
+    .page-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+    .page-actions > * { width: 100% !important; margin: 0 !important; }
+}
+
+
+
     .search-input { background: url('data:image/svg+xml;utf8,\
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%234f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
         <circle cx="11" cy="11" r="8"/>\
@@ -1227,29 +1530,35 @@
 
     .theme-dark .badge { background: #0f172a; color: var(--dark); border-color: #334155; }
     .theme-dark .btn-outline { background: #0f172a; color: var(--primary); border-color: var(--primary); }
+    
   </style>
 </head>
 
 <body class="theme-{{ request.session.theme|default:'light' }}" {% if request.session.bg_color %}style="--bg: {{ request.session.bg_color }}"{% endif %}>
-  <nav>
-    <div class="container nav-container">
-      <a href="{% url 'tasks:list' %}" class="logo">ListToDo</a>
-      <div class="nav-links">
-        {% with name=request.resolver_match.url_name %}
-          {% if user.is_authenticated %}
-            <a href="{% url 'accounts:settings' %}" class="user-greeting">Hello, {{ user.email }}</a>
-            <a href="{% url 'tasks:calendar' %}" class="{% if name == 'calendar' %}active{% endif %}">Calendar</a>
-            <a href="{% url 'tasks:list' %}?view=content" class="{% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
-            <a href="{% url 'tasks:project_list' %}?view=content" class="{% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
-            <a href="{% url 'accounts:logout' %}" class="signout">Sign out</a>
-          {% else %}
-            <a href="{% url 'accounts:login' %}">Login</a>
-            <a href="{% url 'accounts:signup' %}">Sign up</a>
-          {% endif %}
-        {% endwith %}
-      </div>
+<nav>
+  <div class="container nav-container">
+    <a href="{% url 'tasks:list' %}" class="logo">ListToDo</a>
+    
+    <button class="menu-toggle" id="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+    
+    <div class="nav-links" id="nav-menu">
+      {% with name=request.resolver_match.url_name %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:settings' %}" class="nav-item user-greeting">Hello, {{ user.email }}</a>
+          <a href="{% url 'tasks:calendar' %}" class="nav-item {% if name == 'calendar' %}active{% endif %}">Calendar</a>
+          <a href="{% url 'tasks:list' %}?view=content" class="nav-item {% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
+          <a href="{% url 'tasks:project_list' %}?view=content" class="nav-item {% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
+          <a href="{% url 'accounts:logout' %}" class="signout">Sign out</a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="nav-item">Login</a>
+          <a href="{% url 'accounts:signup' %}" class="nav-item">Sign up</a>
+        {% endif %}
+      {% endwith %}
     </div>
-  </nav>
+  </div>
+</nav>
+<br></br>
+<br></br>
 
   <div class="container {% with name=request.resolver_match.url_name %}{% if name == 'project_list' %}project-page{% endif %}{% endwith %}">
     {% with name=request.resolver_match.url_name %}
@@ -1305,6 +1614,7 @@
     </div>
   </div>
 
+  <!-- Commented out for now, I think it looks better just on the main page ^^  ---------------------------------------------------------------------------------
   <div class="team-floating">
     <span class="team-title">APSI Project Team 4</span>
     <div class="team-grid">
@@ -1315,13 +1625,13 @@
       <div class="team-member">Wiktoria Stachera</div>
     </div>
   </div>
+  --!> 
 
   <footer class="footer">
     <div class="container">
       <span>© {% now "Y" %} ListToDo</span>
     </div>
   </footer>
-
   <script>
     function toggleExport() {
       const menu = document.getElementById("export-menu");
@@ -1362,6 +1672,14 @@ document.addEventListener("DOMContentLoaded", function () {
   cards.forEach((card) => {
     const header = card.querySelector(".list-header");
     const body = card.querySelector(".tasks-col-body");
+    card.addEventListener('click', (e) => {
+    // If the card is collapsed and the user didn't click the '+' button itself
+    if (card.classList.contains('col-collapsed') && !e.target.classList.contains('col-toggle')) {
+        card.classList.remove('col-collapsed');
+        const btn = card.querySelector('.col-toggle');
+        if (btn) btn.textContent = "−";
+    }
+    });
     if (!header || !body) return;
 
     const items = body.querySelectorAll(".list-item").length;
@@ -1462,6 +1780,78 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 </script>
+<script>
+  // Turbo anti-spam / Broken Pipe Leakage fixes :p - JK
+    document.addEventListener('DOMContentLoaded', function() {
+        let isNavigating = false;
+        const navLinks = document.querySelectorAll('.nav-item, .logo');
 
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                if (isNavigating) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                isNavigating = true;
+                document.body.style.cursor = 'wait';
+                
+                navLinks.forEach(l => {
+                    // Disable clicks for everyone
+                    l.style.pointerEvents = 'none';
+                    
+                    if (!l.classList.contains('logo')) {
+                        l.style.opacity = '0.6';
+                    }
+                });
+            });
+        });
+    });
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const navMenu = document.getElementById('nav-menu');
+
+    if (menuBtn && navMenu) {
+        menuBtn.addEventListener('click', function() {
+            navMenu.classList.toggle('mobile-open');
+            
+            const isOpen = navMenu.classList.contains('mobile-open');
+            menuBtn.innerText = isOpen ? '✕' : '☰';
+        });
+    }
+});
+</script>
+
+<script>
+// 1. Define the logic globally so every page can use it
+function updateLogoHue(value) {
+    if(!value) return;
+    const hue = parseInt(value);
+    const newGradient = `linear-gradient(90deg, 
+        hsl(${hue}, 80%, 60%), 
+        hsl(${hue + 30}, 90%, 70%))`;
+    
+    // This updates the variable we created in the CSS step above
+    document.documentElement.style.setProperty('--logo-gradient', newGradient);
+    localStorage.setItem('userLogoHue', value);
+}
+
+// 2. Run this automatically whenever ANY page loads
+document.addEventListener('DOMContentLoaded', function() {
+    const savedHue = localStorage.getItem('userLogoHue');
+    if (savedHue) {
+        updateLogoHue(savedHue);
+        
+        // Sync the slider if it exists on this specific page
+        const slider = document.getElementById('hue_slider');
+        if (slider) slider.value = savedHue;
+    }
+});
+</script>
+<br></br>
+<br></br>
 </body>
 </html>

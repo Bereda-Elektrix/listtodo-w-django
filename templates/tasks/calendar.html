@@ -61,13 +61,19 @@
                 {# taski #}
                 {% for t in d.tasks %}
                   <a class="calendar-item item-task
-                            {% if t.priority == 1 %}priority-low
-                            {% elif t.priority == 2 %}priority-med
-                            {% elif t.priority == 3 %}priority-high
-                            {% elif t.priority == 4 %}priority-urgent
+                            {% if t.status == 'done' %}item-done
+                            {% elif t.is_blocked %}item-blocked
+                            {% else %}
+                                {% if t.priority == 1 %}priority-low
+                                {% elif t.priority == 2 %}priority-med
+                                {% elif t.priority == 3 %}priority-high
+                                {% elif t.priority == 4 %}priority-urgent
+                                {% endif %}
                             {% endif %}"
-                     href="{% url 'tasks:detail' t.pk %}">
-                    {{ t.title }}
+                    href="{% url 'tasks:detail' t.pk %}">
+                    {% if t.status == 'done' %}✅ 
+                    {% elif t.is_blocked %}🔒 
+                    {% endif %}{{ t.title }}
                   </a>
                 {% endfor %}
               </div>
