@@ -46,16 +46,15 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",      # <-- wymagane
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-if RUN_ON_AZURE: # AZURE SQL DB - JK
-    ALLOWED_HOSTS = [
-        os.environ.get('WEBSITE_HOSTNAME'), 
-        '.azurewebsites.net', 
+ALLOWED_HOSTS = [
+        'listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net',
         '169.254.131.4',
         'localhost',
         '127.0.0.1'
     ]
-    AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
-    CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net", "http://localhost", "http://127.0.0.1"]
+AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
+CSRF_TRUSTED_ORIGINS = ["https://listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net", "http://localhost", "http://127.0.0.1"]
+if RUN_ON_AZURE: # AZURE SQL DB - JK
     DATABASES = {
         'default': {
             'ENGINE': 'mssql',
@@ -70,12 +69,6 @@ if RUN_ON_AZURE: # AZURE SQL DB - JK
 }
 else:
     # Local Settings, SQLite3
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1']
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:8080"
-    ]
     DEBUG = True
     if getattr(sys, 'frozen', False):
         user_home = os.path.expanduser("~")
