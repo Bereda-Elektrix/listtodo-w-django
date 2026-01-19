@@ -1,7 +1,14 @@
 from pathlib import Path
-import os, sys
+import os, sys, socket
 BASE_DIR = Path(__file__).resolve().parent.parent
-ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
+RUN_ON_AZURE = ('--azure' in sys.argv) or (os.environ.get('USE_AZURE') == 'True')
+
+if RUN_ON_AZURE:
+    print("INFO: Running on Azure environment")
+else:
+    print("INFO: Running on local machine")
+if RUN_ON_AZURE:
+    sys.argv.remove('--azure') # Silly little trick to prevent Django from arguing about wrong argument
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,7 +46,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",      # <-- wymagane
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-if ON_AZURE: # AZURE SQL DB - JK
+if RUN_ON_AZURE: # AZURE SQL DB - JK
     ALLOWED_HOSTS = [os.environ.get('WEBSITE_HOSTNAME'), '.azurewebsites.net', '169.254.131.4']
     AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
     CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
