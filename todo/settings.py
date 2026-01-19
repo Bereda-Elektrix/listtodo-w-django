@@ -47,9 +47,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 if RUN_ON_AZURE: # AZURE SQL DB - JK
-    ALLOWED_HOSTS = [os.environ.get('WEBSITE_HOSTNAME'), '.azurewebsites.net', '169.254.131.4']
+    ALLOWED_HOSTS = [
+        os.environ.get('WEBSITE_HOSTNAME'), 
+        '.azurewebsites.net', 
+        '169.254.131.4',
+        'localhost',
+        '127.0.0.1'
+    ]
     AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
-    CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
+    CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net", "http://localhost", "http://127.0.0.1"]
     DATABASES = {
         'default': {
             'ENGINE': 'mssql',
@@ -58,7 +64,7 @@ if RUN_ON_AZURE: # AZURE SQL DB - JK
             'PORT': '1433',
             'OPTIONS': {
                 'driver': 'ODBC Driver 18 for SQL Server',
-                'extra_params': 'Authentication=ActiveDirectoryMsi;Encrypt=yes;TrustServerCertificate=no',
+                'extra_params': 'Authentication=ActiveDirectoryDefault;Encrypt=yes;TrustServerCertificate=no',
             },
         }
 }
