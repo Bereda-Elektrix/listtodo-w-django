@@ -1,14 +1,8 @@
 from pathlib import Path
-import os, sys, socket
+import os, sys
 BASE_DIR = Path(__file__).resolve().parent.parent
-RUN_ON_AZURE = ('--azure' in sys.argv) or (os.environ.get('USE_AZURE') == 'True')
-
-if RUN_ON_AZURE:
-    print("INFO: Running on Azure environment")
-else:
-    print("INFO: Running on local machine")
-if RUN_ON_AZURE:
-    sys.argv.remove('--azure') # Silly little trick to prevent Django from arguing about wrong argument
+ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
+ON_AZURE = True # For debugging override
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -46,15 +40,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",      # <-- wymagane
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-ALLOWED_HOSTS = [
-        'listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net',
-        '169.254.131.4',
-        'localhost',
-        '127.0.0.1'
-    ]
+ALLOWED_HOSTS = ['*', '.azurewebsites.net']
 AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
-CSRF_TRUSTED_ORIGINS = ["https://listtodo-app-hybnf0ava7f9fvf5.francecentral-01.azurewebsites.net", "http://localhost", "http://127.0.0.1"]
-if RUN_ON_AZURE: # AZURE SQL DB - JK
+CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
+
+if ON_AZURE: # AZURE SQL DB - JK
     DATABASES = {
         'default': {
             'ENGINE': 'mssql',
@@ -63,7 +53,7 @@ if RUN_ON_AZURE: # AZURE SQL DB - JK
             'PORT': '1433',
             'OPTIONS': {
                 'driver': 'ODBC Driver 18 for SQL Server',
-                'extra_params': 'Authentication=ActiveDirectoryDefault;Encrypt=yes;TrustServerCertificate=no',
+                'extra_params': 'Authentication=ActiveDirectoryMsi;Encrypt=yes;TrustServerCertificate=no',
             },
         }
 }
