@@ -4,10 +4,36 @@
 </div>
 
 <div class="card">
-  <form method="post">
+  <form id="signup-form" method="post">
     {% csrf_token %}
     {{ form.as_p }}
-    <button class="btn" type="submit">Create account</button>
+    <button id="signup-btn" class="btn" type="submit">Create account</button>
   </form>
 </div>
+<!-- Script to help prevent account creation spam -->
+<script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const signupForm = document.getElementById('signup-form');
+            const signupBtn = document.getElementById('signup-button');
+            
+            let isProcessing = false;
+
+            function lockInterface(buttonText) {
+                if (isProcessing) return;
+                isProcessing = true;
+
+                if (signupBtn) {
+                    signupBtn.disabled = true;
+                    if (buttonText) signupBtn.innerText = buttonText;
+                    signupBtn.style.opacity = "0.5";
+                    signupBtn.style.cursor = "not-allowed";
+                }
+            }
+            if (signupForm) {
+                signupForm.addEventListener('submit', function() {
+                    lockInterface("Signing Up...");
+                });
+            }
+        });
+</script>
 {% endblock %}

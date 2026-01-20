@@ -2,6 +2,7 @@ from pathlib import Path
 import os, sys
 BASE_DIR = Path(__file__).resolve().parent.parent
 ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
+ON_AZURE = True # For debugging override
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,10 +40,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",      # <-- wymagane
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+ALLOWED_HOSTS = ['*', '.azurewebsites.net']
+AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
+CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
+
 if ON_AZURE: # AZURE SQL DB - JK
-    ALLOWED_HOSTS = [os.environ.get('WEBSITE_HOSTNAME'), '.azurewebsites.net', '169.254.131.4']
-    AZURE_URL = f"https://{os.environ.get('WEBSITE_HOSTNAME')}"
-    CSRF_TRUSTED_ORIGINS = ["https://*.azurewebsites.net"]
     DATABASES = {
         'default': {
             'ENGINE': 'mssql',
@@ -57,12 +59,6 @@ if ON_AZURE: # AZURE SQL DB - JK
 }
 else:
     # Local Settings, SQLite3
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1']
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:8080"
-    ]
     DEBUG = True
     if getattr(sys, 'frozen', False):
         user_home = os.path.expanduser("~")
