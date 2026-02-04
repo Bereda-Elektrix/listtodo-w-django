@@ -135,6 +135,20 @@
       </div>
     </div>
   </div>
+  <script>
+function collapseAll() {
+  document.querySelectorAll(".tasks-col-body, .tasks-list").forEach(el => {
+    el.style.display = "none";
+  });
+}
+
+function expandAll() {
+  document.querySelectorAll(".tasks-col-body, .tasks-list").forEach(el => {
+    el.style.display = "";
+  });
+}
+</script>
+
   {% endif %}
 
   {# Add members removed from project view #}

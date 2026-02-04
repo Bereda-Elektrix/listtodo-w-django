@@ -483,7 +483,7 @@
       background: var(--primary);
     }
 
-    tasks-priority-grid {
+    .tasks-priority-grid {
     display: flex !important;
     gap: 1.5rem;
     align-items: flex-start;
@@ -782,9 +782,11 @@
   }
 
 /* Board scroller bez „uciekających” paddingów */
-  .tasks-page .board-scroller{
-    padding-left: 0;
-    padding-right: 0;
+  .board-scroller{
+  overflow-x: auto;
+  padding-left: 16px;      /* <- to zwykle naprawia "ucięty" 1. kafelek */
+  padding-right: 16px;
+  scroll-padding-left: 16px;
   }
 
   
@@ -1221,6 +1223,27 @@
       padding-bottom: 12px;
       scroll-padding-left: 16px;
     }
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* dwie kolumny jak formularz */
+  gap: 1rem;
+}
+
+.actions .btn,
+.actions .btn-outline,
+.actions .btn-cancel {
+  width: 100%;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* link zachowuje się jak button */
+.actions a {
+  text-decoration: none;
+}
 
 .tasks-priority-grid {
     display: flex !important;
@@ -1232,18 +1255,17 @@
     padding-bottom: 2rem;
 }
 
-.tasks-priority-grid .card {
-    flex: 1;
-    min-width: 320px;
-    height: auto !important; /* Allow the card to be short if the list is short */
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    min-height:500px;
-    max-height:500px;
-    max-width:200px;
-    overflow: hidden;
+.tasks-priority-grid .card{
+    flex: 0 0 clamp(260px, 28vw, 520px);
+    min-width: 260px;
+    max-width: 520px;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    display:flex;
+    flex-direction:column;
 }
+
 
 /* The Slat Appearance */
 .tasks-priority-grid .card.col-collapsed {
@@ -1359,6 +1381,21 @@
     mix-blend-mode: exclusion;
     color: rgb(199, 209, 240); 
     }
+   
+    .board-scroller{
+  overflow-x: auto;
+  padding: 0 16px 12px;      
+  scroll-padding-left: 16px;
+}
+
+.tasks-priority-grid{
+  justify-content: flex-start !important;  
+  width: max-content;                      
+  min-width: 100%;                         
+}
+ /* === FULL WIDTH ACTION BUTTONS (GLOBAL) === */
+
+
 /* ============================================================
    BURGER MENU
    ============================================================ */
@@ -1509,6 +1546,17 @@ html, body {
     }
     .page-actions > * { width: 100% !important; margin: 0 !important; }
 }
+.tasks-page,
+.project-view {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+
+
+
 
 
 
@@ -1779,6 +1827,7 @@ document.addEventListener("DOMContentLoaded", function () {
     grid.parentNode.parentNode.insertBefore(controls, grid.parentNode); // Fallback
   }
 });
+
 </script>
 <script>
   // Turbo anti-spam / Broken Pipe Leakage fixes :p - JK
@@ -1850,7 +1899,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (slider) slider.value = savedHue;
     }
 });
+
 </script>
+
 <br></br>
 <br></br>
 </body>

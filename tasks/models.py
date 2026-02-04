@@ -2,39 +2,69 @@
 from django.conf import settings
 from django.db import models
 
+from django.conf import settings
+from django.db import models
+
+
 class Project(models.Model):
     STATUS_CHOICES = [
-        ("in_progress", "In Progress"),
         ("todo", "To do"),
+        ("in_progress", "In progress"),
+        ("done", "Done"),
     ]
+
+    PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
 
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
+
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
         default="in_progress",
-        verbose_name="Status:")
-    PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
+        verbose_name="Status:",
+    )
+
     priority = models.IntegerField(choices=PRIORITY, default=2)
     done = models.BooleanField(default=False)
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="created_projects"
+        related_name="created_projects",
     )
+
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="projects",
-        blank=True
+        blank=True,
     )
+
+
     component = models.CharField(max_length=50, blank=True)
     sprint = models.PositiveIntegerField(null=True, blank=True)
+    
+    dependencies = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        related_name="blocked_projects",
+        help_text="Projects that must be completed first."
+    )
+
+
+
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        self.done = (self.status == "done")
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
+
+
 
 class Task(models.Model):
     PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]

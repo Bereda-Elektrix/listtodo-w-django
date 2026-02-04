@@ -426,92 +426,126 @@ def task_delete(request, pk):
 @never_cache
 @login_required
 def project_list(request):
-    projects = (
-        Project.objects.filter(Q(members=request.user) | Q(created_by=request.user))
+    base_qs = (
+        Project.objects
+        .filter(Q(members=request.user) | Q(created_by=request.user))
         .distinct()
         .annotate(
             task_count=Count("tasks", distinct=True),
-            open_count=Count("tasks", filter=Q(tasks__status__in=["todo", "in_progress"]), distinct=True),
+            open_count=Count(
+                "tasks",
+                filter=Q(tasks__status__in=["todo", "in_progress"]),
+                distinct=True
+            ),
+            member_count=Count("members", distinct=True),
         )
     )
 
-    priority_filter = request.GET.get("priority", "0").strip()
-    if priority_filter.isdigit() and priority_filter != "0":
-        projects = projects.filter(priority=int(priority_filter))
+    projects = base_qs
 
+    # GET params
+    q = request.GET.get("q", "").strip()
     component = request.GET.get("component", "").strip()
     sprint = request.GET.get("sprint", "").strip()
+    priority_filter = request.GET.get("priority", "0").strip()
 
+    status_filter = request.GET.get("status", "all")
+    show_done = request.GET.get("show_done") == "1"
+    finished_flag = request.GET.get("finished") == "1"
+    due_filter = request.GET.get("due")
+
+    private_flag = request.GET.get("private") == "1"
+    group_flag = request.GET.get("group") == "1"
+
+    # search
+    if q:
+        projects = projects.filter(Q(name__icontains=q) | Q(description__icontains=q))
+
+    # component
     if component:
         projects = projects.filter(component__iexact=component)
 
-    if sprint and sprint.isdigit():
+    # sprint (blokada sprint=0)
+    if sprint.isdigit():
         s = int(sprint)
         if s > 0:
             projects = projects.filter(sprint=s)
 
-    show_done = request.GET.get("show_done") == "1"
+    # priority
+    if priority_filter.isdigit() and priority_filter != "0":
+        projects = projects.filter(priority=int(priority_filter))
 
-    # Lista zakończonych projektów niezależnie od filtrów
-    done_projects = list(
-        Project.objects.filter(
-            Q(members=request.user) | Q(created_by=request.user),
-            done=True
-        ).order_by("name")
-    )
+    # private/group (projekty prywatne = 1 członek)
+    if private_flag:
+        projects = projects.filter(member_count__lte=1)
 
-    # Filtrowanie po statusie
-    status_filter = request.GET.get("status", "all")
-    if status_filter == "in_progress":
-        projects = projects.filter(status="in_progress")
-    elif status_filter == "todo":
+    if group_flag:
+        projects = projects.filter(member_count__gt=1)
+
+    # status (bez done)
+    if status_filter == "todo":
         projects = projects.filter(status="todo")
-    elif status_filter == "all":
-        # Wszystkie aktywne: "todo" + "in_progress"
+    elif status_filter == "in_progress":
+        projects = projects.filter(status="in_progress")
+    else:
         projects = projects.filter(status__in=["todo", "in_progress"])
 
-    if not show_done:
-        projects = projects.filter(done=False)
-
-    projects = projects.filter(done=False)
-
-    due_filter = request.GET.get('due')
-
+    # due window
     if due_filter and due_filter.isdigit():
         days = int(due_filter)
         today = timezone.localdate()
-
-        # Filtrowanie projektów z datą końcową w podanym przedziale
         projects = projects.filter(
             due_at__date__gte=today,
             due_at__date__lte=today + timezone.timedelta(days=days),
         )
 
+    # done handling
+    if finished_flag:
+        projects = base_qs.filter(done=True)
+    else:
+        if not show_done:
+            projects = projects.filter(done=False)
 
-    # Filtrowanie po nazwie projektu
-    q = request.GET.get("q", "").strip()
-    if q:
-        projects = projects.filter(name__icontains=q)
+    # dropdown components
+    components = (
+        base_qs.exclude(component="")
+        .values_list("component", flat=True)
+        .distinct()
+        .order_by("component")
+    )
+    priority_map = [(4, "Urgent"), (3, "High"), (2, "Med"), (1, "Low"), (0, "All")]
+    priority_sections = []
+    for val, label in priority_map:
+        group = projects if val == 0 else projects.filter(priority=val)
+        priority_sections.append((label, group))
 
 
-
-    # Sortowanie po done i nazwie (tak jak w tasks po status i name)
+    done_projects = list(base_qs.filter(done=True).order_by("name"))
     projects = projects.order_by("done", "name")
 
-    context = {
+    return render(request, "tasks/project_list.html", {
         "projects": projects,
         "priorities": Project.PRIORITY,
+        "components": components,
         "done_projects": done_projects,
         "filters": {
-            "priority": priority_filter,
+            "q": q,
             "component": component,
             "sprint": sprint,
+            "priority": priority_filter,
             "status": status_filter,
             "show_done": show_done,
-            "q": q,
+            "finished": finished_flag,
+            "private": private_flag,
+            "group": group_flag,
+            "due": due_filter,
+            "priority_sections": priority_sections,
+
         },
-    }
-    return render(request, "tasks/project_list.html", context)
+    })
+
+
+    
 
 
 @login_required
@@ -563,7 +597,7 @@ def project_detail(request, pk):
         ("High", tasks.filter(priority=3)),
         ("Medium", tasks.filter(priority=2)),
         ("Low", tasks.filter(priority=1)),
-        #("All", tasks.filter(priority=0)), # Uncomment this when we're able to group all tasks to All category or change it to use priority_mapping just like in the Tasks
+        ("All", tasks.filter(priority=0)), 
     ]
 
     if request.method == "POST":
