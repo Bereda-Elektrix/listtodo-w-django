@@ -44,20 +44,39 @@
   {% if not hide_comments %}
   <h3 style="margin-top:1.5rem;">Comments</h3>
   <div class="list" style="margin-top:0.5rem;">
-    {% for c in comments %}
-      <div class="list-item">
-        <div class="list-item-main">
+  {% for c in comments %}
+  <div class="list-item">
+    <div class="list-item-main">
+      <div style="display: flex; align-items: center;">
+        
+        <div>
           <strong>
             {{ c.author.get_full_name|default:c.author.username|default:c.author.email }}
           </strong>
-
-          {% timezone "Europe/Warsaw" %}<span class="item-meta">{{ c.created_at|date:"d-m, H:i" }}</span>{% endtimezone %}
-          <p style="margin-top:0.25rem;">{{ c.content }}</p>
+          {% timezone "Europe/Warsaw" %}
+            <span class="item-meta" style="margin-left: 10px;">{{ c.created_at|date:"d-m, H:i" }}</span>
+          {% endtimezone %}
         </div>
+
+        {# PERMISSION CHECK #}
+        {% if c.author == request.user or task.user == request.user %}
+          <form action="{% url 'tasks:comment_delete' c.pk %}" method="post" style="margin: 0; margin-left: 25px;">
+            {% csrf_token %}
+            <button type="submit" 
+                    style="background: none; border-color: rgb(255, 15, 95); padding: 0; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;"
+                    onclick="return confirm('Delete this comment?')">
+              ❌
+            </button>
+          </form>
+        {% endif %}
       </div>
-    {% empty %}
-      <div class="list-item"><div class="list-item-main">No comments yet.</div></div>
-    {% endfor %}
+      
+      <p style="margin-top: 0.5rem;">{{ c.content }}</p>
+    </div>
+  </div>
+{% empty %}
+  <div class="list-item"><div class="list-item-main">No comments yet.</div></div>
+{% endfor %}
   </div>
 
   <form method="post" style="margin-top:1rem;">

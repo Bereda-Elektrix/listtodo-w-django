@@ -799,6 +799,18 @@
 
     .project-view .list-item { align-items: flex-start; padding: 0.75rem 1rem; }
     .project-view .list-item-main { flex: 1; }
+    .list-item-main p {
+    word-break: break-all;   
+    overflow-wrap: anywhere;    
+    white-space: pre-wrap;    
+    max-width: 100%;           
+    }
+
+    textarea {
+        width: 100%;
+        box-sizing: border-box; 
+        word-break: break-all;
+    }
     .project-view .list-item-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
     .tasks-list .list-item { align-items: flex-start; }
@@ -1376,8 +1388,8 @@
     margin-left: auto;
     margin-right: auto;
     }
-    /* Automatically adjust text colour according to bg */
-    .page-title, .item-meta, h3 {
+    /* Automatically invert text COLOR according to bg */
+    .page-title, h3:not(.card h3) {
     mix-blend-mode: exclusion;
     color: rgb(199, 209, 240); 
     }

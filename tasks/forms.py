@@ -402,8 +402,8 @@ class ProjectMembersForm(forms.ModelForm):
 
 
 class TaskCommentForm(forms.Form):
-    content = forms.CharField(label="Comment", widget=forms.Textarea(attrs={"rows": 3}))
+    content = forms.CharField(label="Comment", max_length=200, widget=forms.Textarea(attrs={"rows": 3}))
 
 
 class ProjectCommentForm(forms.Form):
-    content = forms.CharField(label="Comment", widget=forms.Textarea(attrs={"rows": 3}))
+    content = forms.CharField(label="Comment", max_length=200, widget=forms.Textarea(attrs={"rows": 3}))

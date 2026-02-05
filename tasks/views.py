@@ -545,8 +545,19 @@ def project_list(request):
     })
 
 
+@login_required
+@require_POST
+def comment_delete(request, pk):
+    comment = get_object_or_404(TaskComment, pk=pk)
     
+    is_author = comment.author == request.user
+    is_task_owner = comment.task.user == request.user
 
+    if is_author or is_task_owner:
+        comment.delete()
+        return redirect("tasks:detail", pk=comment.task.pk)
+    
+    return HttpResponseForbidden("You do not have permission to delete this comment.")
 
 @login_required
 def project_create(request):
