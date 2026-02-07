@@ -1,4 +1,3 @@
-# tasks/views.py
 import calendar
 import csv
 import io
@@ -7,7 +6,7 @@ from datetime import date, datetime
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Case, When, Value, BooleanField
 from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
@@ -40,15 +39,31 @@ User = get_user_model()
 def task_list(request):
     # baza dostępu (bez dubli)
     base_qs = (
-        Task.objects.filter(
-            Q(user=request.user) |
-            Q(assignees=request.user) |
-            Q(project__members=request.user)
-        )
-        .select_related("project")
-        .prefetch_related("assignees")
-        .distinct()
+    Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
     )
+    .select_related("project")
+    .prefetch_related("assignees")
+    .distinct()
+    .annotate(
+        assignees_other_count=Count(
+            "assignees",
+            filter=~Q(assignees=request.user),
+            distinct=True
+        ),
+    )
+    .annotate(
+        is_group=Case(
+            When(project__isnull=False, then=Value(True)),               # task projektowy = grupowy
+            When(assignees_other_count__gt=0, then=Value(True)),         # solo task ale z kimś przypisanym = grupowy
+            default=Value(False),
+            output_field=BooleanField(),
+        )
+    )
+)
+
 
     # GET params
     q = request.GET.get("q", "").strip()
@@ -86,10 +101,10 @@ def task_list(request):
 
     # private/group
     if private_flag:
-        qs = qs.filter(project__isnull=True).annotate(num_assignees=Count("assignees")).filter(num_assignees=0)
+        qs = qs.filter(is_group=False)
 
     if group_flag:
-        qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
+        qs = qs.filter(is_group=True)
 
     # status filter (bez done)
     if status_filter == "todo":

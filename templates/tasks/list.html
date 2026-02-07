@@ -176,7 +176,7 @@
                             <span class="badge badge-finished">Finished</span>
                           {% endif %}
                           
-                          {% if t.project or t.assignees.all %}
+                          {% if t.is_group %}
                             <span class="badge badge-group">Group</span>
                           {% else %}
                             <span class="badge badge-private">Private</span>
