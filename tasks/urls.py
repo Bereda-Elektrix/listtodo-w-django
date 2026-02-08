@@ -15,6 +15,7 @@ urlpatterns = [
     path("<int:pk>/delete/", views.task_delete, name="delete"),
     path("tasks/export-csv/", views.tasks_export_csv, name="export_csv"),
     path("export/pdf/", views.tasks_export_pdf, name="export_pdf"),
+    path('tasks_progress_chart/', views.tasks_progress_chart, name='tasks_progress_chart'),
     
     # Projekty
     path("projects/", views.project_list, name="project_list"),

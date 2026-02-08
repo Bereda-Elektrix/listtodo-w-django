@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-
+from django.db.models.functions import TruncMonth, TruncDay, TruncDate
 
 from .forms import (
     PersonalTaskForm,
@@ -169,6 +169,23 @@ def task_list(request):
     if not show_done:
         done_tasks = []
 
+    current_year = timezone.now().year
+    years = list(range(current_year - 4, current_year + 1))
+
+    selected_year = request.GET.get("year")
+    try:
+        selected_year = int(selected_year) if selected_year else current_year
+    except ValueError:
+        selected_year = current_year
+
+    months_list = [(i, timezone.datetime(2000, i, 1).strftime("%B")) for i in range(1, 13)]
+
+    selected_month = request.GET.get("month")
+    try:
+        selected_month = int(selected_month) if selected_month else ""
+    except ValueError:
+        selected_month = ""
+
     return render(request, "tasks/list.html", {
         "priority_sections": priority_sections,
         "priorities": Task.PRIORITY,
@@ -176,6 +193,11 @@ def task_list(request):
         "done_total": done_total,
         "sprints_done": sprints_done,
         "sprints_breakdown": sprints_breakdown,
+        "done_tasks": done_tasks,
+        "years": years,
+        "selected_year": selected_year,
+        "months": months_list,
+        "selected_month": selected_month,
         "filters": {
             "q": q,
             "component": component,
@@ -564,14 +586,14 @@ def project_list(request):
 @require_POST
 def comment_delete(request, pk):
     comment = get_object_or_404(TaskComment, pk=pk)
-    
+
     is_author = comment.author == request.user
     is_task_owner = comment.task.user == request.user
 
     if is_author or is_task_owner:
         comment.delete()
         return redirect("tasks:detail", pk=comment.task.pk)
-    
+
     return HttpResponseForbidden("You do not have permission to delete this comment.")
 
 @login_required
@@ -623,7 +645,7 @@ def project_detail(request, pk):
         ("High", tasks.filter(priority=3)),
         ("Medium", tasks.filter(priority=2)),
         ("Low", tasks.filter(priority=1)),
-        ("All", tasks.filter(priority=0)), 
+        ("All", tasks.filter(priority=0)),
     ]
 
     if request.method == "POST":
@@ -836,3 +858,60 @@ def _user_tasks_qs(request):
         .distinct()
         .order_by("status", "due_at", "-priority")
     )
+
+
+
+@login_required
+def tasks_progress_chart(request):
+    year = request.GET.get("year")
+    month_param = request.GET.get("month")
+
+    base_qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).distinct()
+
+    total_acc = 0
+    done_acc = 0
+
+    if year and year.isdigit():
+        y = int(year)
+        if month_param and month_param.isdigit():
+            d = date(y, int(month_param), 1)
+            pre_qs = base_qs.filter(due_at__lt=d)
+        else:
+            d = date(y, 1, 1)
+            pre_qs = base_qs.filter(due_at__lt=d)
+
+        total_acc = pre_qs.count()
+        done_acc = pre_qs.filter(status='done').count()
+
+    qs = base_qs
+    if year and year.isdigit():
+        qs = qs.filter(due_at__year=int(year))
+
+        if month_param and month_param.isdigit():
+            qs = qs.filter(due_at__month=int(month_param))
+            qs = qs.annotate(period=TruncDate('due_at'))
+            date_format = '%d-%m-%Y'
+        else:
+            qs = qs.annotate(period=TruncMonth('due_at'))
+            date_format = '%m-%Y'
+
+    stats = qs.values('period').annotate(
+        total_in_period=Count('id'),
+        done_in_period=Count('id', filter=Q(status='done'))
+    ).order_by('period')
+
+    labels, total_cumsum, done_cumsum = [], [], []
+
+    for r in stats:
+        if r['period'] is None: continue
+        labels.append(r['period'].strftime(date_format))
+        total_acc += r['total_in_period']
+        done_acc += r['done_in_period']
+        total_cumsum.append(total_acc)
+        done_cumsum.append(done_acc)
+
+    return JsonResponse({'labels': labels, 'total': total_cumsum, 'done': done_cumsum})
