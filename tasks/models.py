@@ -61,7 +61,7 @@ class Project(models.Model):
         self.done = (self.status == "done")
         super().save(*args, **kwargs)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -86,7 +86,7 @@ class Task(models.Model):
         if not self.pk:
             return False
         return self.dependencies.filter(status__in=['todo', 'in_progress']).exists()
-    def __str__(self):
+    def __str__(self) -> str:
         return self.title # Property is_blocked for all tasks. We won't be adding this to the STATUS_CHOICES to prevent manual error from users.
 
     SEVERITY = [
@@ -133,7 +133,7 @@ class TaskComment(models.Model):
     content = models.TextField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Comment by {self.author} on {self.task}"
 
 

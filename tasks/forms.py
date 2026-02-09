@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import List, Optional, Any
 from django import forms
 from django.db import models
 from django.contrib.auth import get_user_model
@@ -387,7 +389,7 @@ class ProjectMembersForm(forms.ModelForm):
         widget=forms.SelectMultiple(attrs={"size": 8, "class": "select-multi"}),
     )
 
-    def __init__(self, *a, project: Project | None = None, **kw):
+    def __init__(self, *a, project: Optional[Project] = None, **kw):
         kw.pop("request_user", None)
         super().__init__(*a, **kw)
         self.fields["members"].queryset = (
