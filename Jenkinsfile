@@ -2,7 +2,7 @@ pipeline {
     agent {
         docker {
             image 'python:3.11-slim'
-            args '-u --user 0:0'
+            args '-u 0:0'
         }
     }
     
