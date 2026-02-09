@@ -36,17 +36,38 @@ pipeline {
                 sh 'pip install -r requirements.txt'
             }
         }
-        
-        stage('Run Tests') {
+
+        stage('Linting') {
             steps {
-                sh 'python manage.py test'
+                echo 'Running Flake8 Linting...'
+                // Stop the build if there are Python syntax errors or undefined names
+                sh 'flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics'
+                // exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+                sh 'flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics'
+            }
+        }
+
+        stage('Security Audit') {
+            steps {
+                echo 'Running Bandit Security Scan...'
+                // Recursive scan, skipping tests folders, .venv, and skipping B101 (assert used)
+                sh 'bandit -r . --exclude .venv,tests,scripts,docker --skip B101 -f screen || true'
+            }
+        }
+        
+        stage('Run Tests & Coverage') {
+            steps {
+                sh 'coverage run manage.py test'
+                sh 'coverage report'
+                sh 'coverage html'
             }
         }
     }
     
     post {
         always {
-            // Log completion
+            // Archive artifacts
+            archiveArtifacts artifacts: 'htmlcov/**/*', allowEmptyArchive: true
             echo "Pipeline finished"
         }
     }
