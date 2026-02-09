@@ -46,14 +46,8 @@ pipeline {
     
     post {
         always {
-            // Wyczyść workspace po zakończeniu (ale upewnij się, że jesteśmy w kontekście noda)
-            script {
-                try {
-                    deleteDir()
-                } catch (Exception e) {
-                    echo "Could not clean workspace: ${e}"
-                }
-            }
+            // Log completion
+            echo "Pipeline finished"
         }
     }
 }
