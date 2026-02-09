@@ -5,8 +5,14 @@ from django.contrib.auth import get_user
 User = get_user_model() 
 
 class UserAuthTests(TestCase):
+    """
+    Unit tests for user authentication (signup, login, logout).
+    """
     
     def test_signup_successful(self):
+        """
+        Test successful user signup via the form.
+        """
         url = reverse('accounts:signup') 
         data = {
             'email': 'testuser@gmail.com',
@@ -22,6 +28,9 @@ class UserAuthTests(TestCase):
         self.assertTrue(user_exists)
 
     def test_login_successful(self):
+        """
+        Test successful user login.
+        """
         email = 'testuser@gmail.com'
         password = 'password123'
         User.objects.create_user(email=email, password=password)
@@ -34,6 +43,9 @@ class UserAuthTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_logout_functionality(self):
+        """
+        Test user logout functionality.
+        """
         email = 'testuser@gmail.com'
         password = 'password123'
         User.objects.create_user(email=email, password=password)
@@ -44,6 +56,9 @@ class UserAuthTests(TestCase):
         self.assertFalse(get_user(self.client).is_authenticated)
 
     def test_login_invalid_password(self):
+        """
+        Test login failure with invalid password.
+        """
         User.objects.create_user(email='wrong_pass@gmail.com', password='correct_password')
         url = reverse('accounts:login')
         data = {'username': 'wrong_pass@gmail.com', 'password': 'wrong_password'}
@@ -52,6 +67,9 @@ class UserAuthTests(TestCase):
         self.assertFalse(get_user(self.client).is_authenticated)
     
     def test_signup_invalid_email(self):
+        """
+        Test signup failure with invalid email format.
+        """
         url = reverse('accounts:signup')
         data = {
             'email': 'not-an-email@invalid-email.bla',
@@ -64,6 +82,9 @@ class UserAuthTests(TestCase):
         self.assertTrue(any("Invalid email:" in err for err in errors))
 
     def test_signup_xss_email(self):
+        """
+        Test that XSS attempts in email field are rejected.
+        """
         data = {
             'email': '<script>alert("xss")</script>@gmail.com',
             'password1': 'password123',

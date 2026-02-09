@@ -7,6 +7,9 @@ from django.db import models
 
 
 class Project(models.Model):
+    """
+    Model representing a project which can contain multiple tasks and members.
+    """
     STATUS_CHOICES = [
         ("todo", "To do"),
         ("in_progress", "In progress"),
@@ -57,16 +60,30 @@ class Project(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, **kwargs) -> None:
+        """
+        Save the project instance.
+
+        Automatically updates the 'done' status based on the 'status' field.
+        """
         self.done = (self.status == "done")
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
+        """
+        Return the string representation of the project.
+
+        Returns:
+            str: The name of the project.
+        """
         return self.name
 
 
 
 class Task(models.Model):
+    """
+    Model representing a task assigned to a user, optionally linked to a project.
+    """
     PRIORITY = [(1, "Low"), (2, "Med"), (3, "High"), (4, "Urgent")]
 
     delete_on_completion = models.BooleanField(
@@ -82,11 +99,23 @@ class Task(models.Model):
         help_text="Tasks which must be done before starting this one."
     )
     @property
-    def is_blocked(self):
+    def is_blocked(self) -> bool:
+        """
+        Check if the task is blocked by any incomplete dependencies.
+
+        Returns:
+            bool: True if the task has incomplete dependencies, False otherwise.
+        """
         if not self.pk:
             return False
         return self.dependencies.filter(status__in=['todo', 'in_progress']).exists()
     def __str__(self) -> str:
+        """
+        Return the string representation of the task.
+
+        Returns:
+            str: The title of the task.
+        """
         return self.title # Property is_blocked for all tasks. We won't be adding this to the STATUS_CHOICES to prevent manual error from users.
 
     SEVERITY = [
@@ -110,6 +139,7 @@ class Task(models.Model):
     # done = models.BooleanField(default=False)
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='todo')
+    position = models.IntegerField(default=0)
 
     project = models.ForeignKey(
         Project, null=True, blank=True,
@@ -123,25 +153,40 @@ class Task(models.Model):
     class Meta:
         ordering = ["status", "-priority", "due_at"]
 
-    def __str__(self):
-        return self.title
-
 
 class TaskComment(models.Model):
+    """
+    Model representing a comment on a task.
+    """
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     content = models.TextField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:
+        """
+        Return the string representation of the task comment.
+
+        Returns:
+            str: A formatted string including the author and the task.
+        """
         return f"Comment by {self.author} on {self.task}"
 
 
 class ProjectComment(models.Model):
+    """
+    Model representing a comment on a project.
+    """
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     content = models.TextField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """
+        Return the string representation of the project comment.
+
+        Returns:
+            str: A formatted string including the author and the project.
+        """
         return f"Comment by {self.author} on {self.project}"

@@ -260,8 +260,6 @@ TODO front-end:
 3. Szerokość boxów powinna być taka sama w Tasks i Projects.
 4. Wysokość pól w ustawieniach powinna być taka sama.
 5. Przemyśleć napisy, slogany.
-6. Wykonać więcej testów.
-7. Dodać component i sprint.
 
 URUCHAMIANIE TESTÓW JEDNOSTKOWYCH.:
 

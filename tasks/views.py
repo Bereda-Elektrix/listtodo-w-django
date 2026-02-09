@@ -1,13 +1,16 @@
+from __future__ import annotations
 import calendar
 import csv
 import io
 import json
 from datetime import date, datetime
+from typing import Any, Dict, List, Optional, Union
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Count, Case, When, Value, BooleanField
+from django.db.models import Q, Count, Case, When, Value, BooleanField, QuerySet
 from django.http import (
+    HttpRequest,
     HttpResponse,
     HttpResponseBadRequest,
     HttpResponseForbidden,
@@ -36,7 +39,16 @@ User = get_user_model()
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
-def task_list(request):
+def task_list(request: HttpRequest) -> HttpResponse:
+    """
+    Display the main task list (board) with filtering and sorting options.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered task list page.
+    """
     # baza dostępu (bez dubli)
     base_qs = (
     Task.objects.filter(
@@ -215,7 +227,16 @@ def task_list(request):
 
 
 @login_required
-def calendar_view(request):
+def calendar_view(request: HttpRequest) -> HttpResponse:
+    """
+    Display a monthly calendar view of tasks and projects.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered calendar page.
+    """
     today = timezone.localdate()
     try:
         month = int(request.GET.get("month", today.month))
@@ -303,7 +324,16 @@ def calendar_view(request):
 
 
 @login_required
-def calendar_week(request):
+def calendar_week(request: HttpRequest) -> HttpResponse:
+    """
+    Display a weekly calendar view of tasks and projects.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered weekly calendar page.
+    """
     today = timezone.localdate()
     start_str = request.GET.get("start")
     try:
@@ -359,7 +389,16 @@ def calendar_week(request):
 
 # ===== TASK CREATE / UPDATE / DETAIL / DELETE =====
 @login_required
-def task_create(request):
+def task_create(request: HttpRequest) -> HttpResponse:
+    """
+    Create a new personal task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered task creation form or a redirect.
+    """
     if request.method == "POST":
         form = PersonalTaskForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -376,7 +415,17 @@ def task_create(request):
 
 
 @login_required
-def task_update(request, pk):
+def task_update(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Update an existing task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task to update.
+
+    Returns:
+        HttpResponse: The rendered task update form or a redirect.
+    """
     t = get_object_or_404(Task, pk=pk)
 
     allowed = (
@@ -414,7 +463,17 @@ def task_update(request, pk):
 
 
 @login_required
-def task_detail(request, pk):
+def task_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Display task details and handle new comments.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task.
+
+    Returns:
+        HttpResponse: The rendered task detail page or a redirect.
+    """
     t = get_object_or_404(Task, pk=pk)
     hide = request.GET.get("hide_comments")
 
@@ -445,7 +504,17 @@ def task_detail(request, pk):
 
 
 @login_required
-def task_delete(request, pk):
+def task_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task to delete.
+
+    Returns:
+        HttpResponse: The rendered confirmation page or a redirect.
+    """
     try:
         t = Task.objects.select_related("project", "user").get(pk=pk)
     except Task.DoesNotExist:
@@ -462,7 +531,16 @@ def task_delete(request, pk):
 # ===== PROJEKTY =====
 @never_cache
 @login_required
-def project_list(request):
+def project_list(request: HttpRequest) -> HttpResponse:
+    """
+    Display the list of projects with filtering options.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered project list page.
+    """
     base_qs = (
         Project.objects
         .filter(Q(members=request.user) | Q(created_by=request.user))
@@ -584,7 +662,17 @@ def project_list(request):
 
 @login_required
 @require_POST
-def comment_delete(request, pk):
+def comment_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a task comment.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the comment to delete.
+
+    Returns:
+        HttpResponse: A redirect or a forbidden response.
+    """
     comment = get_object_or_404(TaskComment, pk=pk)
 
     is_author = comment.author == request.user
@@ -597,7 +685,16 @@ def comment_delete(request, pk):
     return HttpResponseForbidden("You do not have permission to delete this comment.")
 
 @login_required
-def project_create(request):
+def project_create(request: HttpRequest) -> HttpResponse:
+    """
+    Create a new project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered project creation form or a redirect.
+    """
     if request.method == "POST":
         form = ProjectForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -614,7 +711,17 @@ def project_create(request):
 
 @never_cache
 @login_required
-def project_detail(request, pk):
+def project_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Display project details and handle new comments/members.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project.
+
+    Returns:
+        HttpResponse: The rendered project detail page or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -693,7 +800,17 @@ def project_detail(request, pk):
 
 
 @login_required
-def project_task_create(request, pk):
+def project_task_create(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Create a new task within a project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project.
+
+    Returns:
+        HttpResponse: The rendered task creation form or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -724,7 +841,17 @@ def project_task_create(request, pk):
 
 
 @login_required
-def project_update(request, pk):
+def project_update(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Update an existing project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project to update.
+
+    Returns:
+        HttpResponse: The rendered project update form or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Only the author can edit this project.")
@@ -741,7 +868,17 @@ def project_update(request, pk):
 
 
 @login_required
-def project_delete(request, pk):
+def project_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project to delete.
+
+    Returns:
+        HttpResponse: The rendered confirmation page or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Tylko autor projektu może go usunąć.")
@@ -755,7 +892,16 @@ def project_delete(request, pk):
 
 # ===== EXPORT =====
 @login_required
-def tasks_export_csv(request):
+def tasks_export_csv(request: HttpRequest) -> HttpResponse:
+    """
+    Export tasks to a CSV file.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: A response containing the CSV file attachment.
+    """
     project_id = request.GET.get("project_id")
 
     qs = (
@@ -803,7 +949,16 @@ def tasks_export_csv(request):
 
 
 @login_required
-def tasks_export_pdf(request):
+def tasks_export_pdf(request: HttpRequest) -> HttpResponse:
+    """
+    Export tasks to a PDF file (via HTML rendering).
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered PDF export page.
+    """
     qs = (
         Task.objects.filter(
             Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
@@ -816,7 +971,16 @@ def tasks_export_pdf(request):
 
 @require_POST
 @login_required
-def task_move(request):
+def task_move(request: HttpRequest) -> JsonResponse:
+    """
+    Handle drag-and-drop task reordering/prioritization.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        JsonResponse: A JSON response indicating success or failure.
+    """
     try:
         data = json.loads(request.body.decode("utf-8"))
         task_id = int(data.get("task_id"))
@@ -851,7 +1015,16 @@ def task_move(request):
     return JsonResponse({"ok": True})
 
 
-def _user_tasks_qs(request):
+def _user_tasks_qs(request: HttpRequest) -> QuerySet[Task]:
+    """
+    Get the base QuerySet for user's tasks.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        QuerySet[Task]: A QuerySet of tasks visible to the user.
+    """
     return (
         Task.objects.filter(Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user))
         .prefetch_related("assignees", "project")
@@ -862,7 +1035,16 @@ def _user_tasks_qs(request):
 
 
 @login_required
-def tasks_progress_chart(request):
+def tasks_progress_chart(request: HttpRequest) -> JsonResponse:
+    """
+    Generate data for the tasks progress chart.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        JsonResponse: JSON data for the chart.
+    """
     year = request.GET.get("year")
     month_param = request.GET.get("month")
 
