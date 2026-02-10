@@ -15,9 +15,8 @@ urlpatterns = [
     path("<int:pk>/delete/", views.task_delete, name="delete"),
     path("tasks/export-csv/", views.tasks_export_csv, name="export_csv"),
     path("export/pdf/", views.tasks_export_pdf, name="export_pdf"),
+    path('tasks_progress_chart/', views.tasks_progress_chart, name='tasks_progress_chart'),
     
- 
-
     # Projekty
     path("projects/", views.project_list, name="project_list"),
     path("projects/new/", views.project_create, name="project_create"),
@@ -25,4 +24,5 @@ urlpatterns = [
     path("projects/<int:pk>/edit/", views.project_update, name="project_update"),   # <-- DODANE
     path("projects/<int:pk>/delete/", views.project_delete, name="project_delete"), # <-- DODANE
     path("projects/<int:pk>/tasks/new/", views.project_task_create, name="project_task_create"),
+    path('comment/<int:pk>/delete/', views.comment_delete, name='comment_delete'),
 ]

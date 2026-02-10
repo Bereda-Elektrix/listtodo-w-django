@@ -176,7 +176,7 @@
                             <span class="badge badge-finished">Finished</span>
                           {% endif %}
                           
-                          {% if t.project or t.assignees.all %}
+                          {% if t.is_group %}
                             <span class="badge badge-group">Group</span>
                           {% else %}
                             <span class="badge badge-private">Private</span>
@@ -289,5 +289,124 @@
   {% endif %}
 
 </div>
+
+
+<!-- INTERACTIVE TASKS PROGRESS CHART -->
+<div class="card tasks-chart-card" style="margin-bottom: 2rem; padding: 1rem;">
+  <h3>Tasks Progress Over Time</h3>
+
+  <div style="margin-bottom: 1rem;">
+    <label for="yearSelect">Year:</label>
+    <select id="yearSelect">
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="monthSelect" style="margin-left:1rem;">Month:</label>
+    <select id="monthSelect">
+      <option value="">All</option>
+      {% for m in months %}
+        <option value="{{ m.0 }}" {% if m.0 == selected_month %}selected{% endif %}>{{ m.1 }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div id="tasksProgressChart" style="height: 400px;"></div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+function loadChart() {
+    const year = document.getElementById('yearSelect').value;
+    const month = document.getElementById('monthSelect').value;
+
+    fetch("{% url 'tasks:tasks_progress_chart' %}?year=" + year + "&month=" + month)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.labels || data.labels.length === 0) {
+                Plotly.purge('tasksProgressChart');
+                return;
+            }
+
+            const traceAllBar = {
+                x: data.labels,
+                y: data.total,
+                type: 'bar',
+                name: 'All Tasks',
+                marker: { color: 'rgba(54, 162, 235, 0.4)' }
+            };
+
+            const traceDoneBar = {
+                x: data.labels,
+                y: data.done,
+                type: 'bar',
+                name: 'Completed Tasks',
+                marker: { color: 'rgba(40, 167, 69, 0.4)' }
+            };
+
+            const traceAllTrend = {
+                x: data.labels,
+                y: data.total,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'All Trend',
+                xaxis: 'x2',
+                line: { color: 'rgb(54, 162, 235)', width: 2, shape: 'linear' }
+            };
+
+            const traceDoneTrend = {
+                x: data.labels,
+                y: data.done,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: 'Completed Trend',
+                xaxis: 'x2',
+                line: { color: 'rgb(40, 167, 69)', width: 2, shape: 'linear' }
+            };
+
+            const layout = {
+                title: 'Task Progress',
+                barmode: 'group',
+                bargap: 0.3,
+                bargroupgap: 0.15,
+                xaxis: {
+                    type: 'category',
+                    tickangle: -45
+                },
+
+                xaxis2: {
+                    overlaying: 'x',
+                    type: 'linear',
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: false,
+                    range: [-0.5, data.labels.length - 0.5]
+                },
+                yaxis: {
+                    dtick: 1,
+                    tickformat: 'd',
+                    rangemode: 'tozero'
+                },
+                legend: { orientation: 'h', x: 0, y: 1.1 },
+                hovermode: 'x unified'
+            };
+
+            traceAllTrend.x = data.labels.map((_, i) => i - 0.17);
+            traceDoneTrend.x = data.labels.map((_, i) => i + 0.17);
+
+            Plotly.newPlot('tasksProgressChart',
+                [traceAllBar, traceDoneBar, traceAllTrend, traceDoneTrend],
+                layout,
+                {responsive: true}
+            );
+        });
+}
+
+document.getElementById('yearSelect').addEventListener('change', loadChart);
+document.getElementById('monthSelect').addEventListener('change', loadChart);
+document.addEventListener("DOMContentLoaded", loadChart);
+</script>
+
 
 {% endblock %}

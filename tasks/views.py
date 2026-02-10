@@ -1,14 +1,16 @@
-# tasks/views.py
+from __future__ import annotations
 import calendar
 import csv
 import io
 import json
 from datetime import date, datetime
+from typing import Any, Dict, List, Optional, Union
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Case, When, Value, BooleanField, QuerySet
 from django.http import (
+    HttpRequest,
     HttpResponse,
     HttpResponseBadRequest,
     HttpResponseForbidden,
@@ -20,7 +22,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-
+from django.db.models.functions import TruncMonth, TruncDay, TruncDate
 
 from .forms import (
     PersonalTaskForm,
@@ -37,18 +39,43 @@ User = get_user_model()
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
-def task_list(request):
+def task_list(request: HttpRequest) -> HttpResponse:
+    """
+    Display the main task list (board) with filtering and sorting options.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered task list page.
+    """
     # baza dostępu (bez dubli)
     base_qs = (
-        Task.objects.filter(
-            Q(user=request.user) |
-            Q(assignees=request.user) |
-            Q(project__members=request.user)
-        )
-        .select_related("project")
-        .prefetch_related("assignees")
-        .distinct()
+    Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
     )
+    .select_related("project")
+    .prefetch_related("assignees")
+    .distinct()
+    .annotate(
+        assignees_other_count=Count(
+            "assignees",
+            filter=~Q(assignees=request.user),
+            distinct=True
+        ),
+    )
+    .annotate(
+        is_group=Case(
+            When(project__isnull=False, then=Value(True)),               # task projektowy = grupowy
+            When(assignees_other_count__gt=0, then=Value(True)),         # solo task ale z kimś przypisanym = grupowy
+            default=Value(False),
+            output_field=BooleanField(),
+        )
+    )
+)
+
 
     # GET params
     q = request.GET.get("q", "").strip()
@@ -86,10 +113,10 @@ def task_list(request):
 
     # private/group
     if private_flag:
-        qs = qs.filter(project__isnull=True).annotate(num_assignees=Count("assignees")).filter(num_assignees=0)
+        qs = qs.filter(is_group=False)
 
     if group_flag:
-        qs = qs.filter(Q(project__isnull=False) | Q(assignees__isnull=False))
+        qs = qs.filter(is_group=True)
 
     # status filter (bez done)
     if status_filter == "todo":
@@ -154,6 +181,23 @@ def task_list(request):
     if not show_done:
         done_tasks = []
 
+    current_year = timezone.now().year
+    years = list(range(current_year - 4, current_year + 1))
+
+    selected_year = request.GET.get("year")
+    try:
+        selected_year = int(selected_year) if selected_year else current_year
+    except ValueError:
+        selected_year = current_year
+
+    months_list = [(i, timezone.datetime(2000, i, 1).strftime("%B")) for i in range(1, 13)]
+
+    selected_month = request.GET.get("month")
+    try:
+        selected_month = int(selected_month) if selected_month else ""
+    except ValueError:
+        selected_month = ""
+
     return render(request, "tasks/list.html", {
         "priority_sections": priority_sections,
         "priorities": Task.PRIORITY,
@@ -161,6 +205,11 @@ def task_list(request):
         "done_total": done_total,
         "sprints_done": sprints_done,
         "sprints_breakdown": sprints_breakdown,
+        "done_tasks": done_tasks,
+        "years": years,
+        "selected_year": selected_year,
+        "months": months_list,
+        "selected_month": selected_month,
         "filters": {
             "q": q,
             "component": component,
@@ -178,7 +227,16 @@ def task_list(request):
 
 
 @login_required
-def calendar_view(request):
+def calendar_view(request: HttpRequest) -> HttpResponse:
+    """
+    Display a monthly calendar view of tasks and projects.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered calendar page.
+    """
     today = timezone.localdate()
     try:
         month = int(request.GET.get("month", today.month))
@@ -266,7 +324,16 @@ def calendar_view(request):
 
 
 @login_required
-def calendar_week(request):
+def calendar_week(request: HttpRequest) -> HttpResponse:
+    """
+    Display a weekly calendar view of tasks and projects.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered weekly calendar page.
+    """
     today = timezone.localdate()
     start_str = request.GET.get("start")
     try:
@@ -322,7 +389,16 @@ def calendar_week(request):
 
 # ===== TASK CREATE / UPDATE / DETAIL / DELETE =====
 @login_required
-def task_create(request):
+def task_create(request: HttpRequest) -> HttpResponse:
+    """
+    Create a new personal task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered task creation form or a redirect.
+    """
     if request.method == "POST":
         form = PersonalTaskForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -339,7 +415,17 @@ def task_create(request):
 
 
 @login_required
-def task_update(request, pk):
+def task_update(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Update an existing task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task to update.
+
+    Returns:
+        HttpResponse: The rendered task update form or a redirect.
+    """
     t = get_object_or_404(Task, pk=pk)
 
     allowed = (
@@ -377,7 +463,17 @@ def task_update(request, pk):
 
 
 @login_required
-def task_detail(request, pk):
+def task_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Display task details and handle new comments.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task.
+
+    Returns:
+        HttpResponse: The rendered task detail page or a redirect.
+    """
     t = get_object_or_404(Task, pk=pk)
     hide = request.GET.get("hide_comments")
 
@@ -408,7 +504,17 @@ def task_detail(request, pk):
 
 
 @login_required
-def task_delete(request, pk):
+def task_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a task.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the task to delete.
+
+    Returns:
+        HttpResponse: The rendered confirmation page or a redirect.
+    """
     try:
         t = Task.objects.select_related("project", "user").get(pk=pk)
     except Task.DoesNotExist:
@@ -425,97 +531,170 @@ def task_delete(request, pk):
 # ===== PROJEKTY =====
 @never_cache
 @login_required
-def project_list(request):
-    projects = (
-        Project.objects.filter(Q(members=request.user) | Q(created_by=request.user))
+def project_list(request: HttpRequest) -> HttpResponse:
+    """
+    Display the list of projects with filtering options.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered project list page.
+    """
+    base_qs = (
+        Project.objects
+        .filter(Q(members=request.user) | Q(created_by=request.user))
         .distinct()
         .annotate(
             task_count=Count("tasks", distinct=True),
-            open_count=Count("tasks", filter=Q(tasks__status__in=["todo", "in_progress"]), distinct=True),
+            open_count=Count(
+                "tasks",
+                filter=Q(tasks__status__in=["todo", "in_progress"]),
+                distinct=True
+            ),
+            member_count=Count("members", distinct=True),
         )
     )
 
-    priority_filter = request.GET.get("priority", "0").strip()
-    if priority_filter.isdigit() and priority_filter != "0":
-        projects = projects.filter(priority=int(priority_filter))
+    projects = base_qs
 
+    # GET params
+    q = request.GET.get("q", "").strip()
     component = request.GET.get("component", "").strip()
     sprint = request.GET.get("sprint", "").strip()
+    priority_filter = request.GET.get("priority", "0").strip()
 
+    status_filter = request.GET.get("status", "all")
+    show_done = request.GET.get("show_done") == "1"
+    finished_flag = request.GET.get("finished") == "1"
+    due_filter = request.GET.get("due")
+
+    private_flag = request.GET.get("private") == "1"
+    group_flag = request.GET.get("group") == "1"
+
+    # search
+    if q:
+        projects = projects.filter(Q(name__icontains=q) | Q(description__icontains=q))
+
+    # component
     if component:
         projects = projects.filter(component__iexact=component)
 
-    if sprint and sprint.isdigit():
+    # sprint (blokada sprint=0)
+    if sprint.isdigit():
         s = int(sprint)
         if s > 0:
             projects = projects.filter(sprint=s)
 
-    show_done = request.GET.get("show_done") == "1"
+    # priority
+    if priority_filter.isdigit() and priority_filter != "0":
+        projects = projects.filter(priority=int(priority_filter))
 
-    # Lista zakończonych projektów niezależnie od filtrów
-    done_projects = list(
-        Project.objects.filter(
-            Q(members=request.user) | Q(created_by=request.user),
-            done=True
-        ).order_by("name")
-    )
+    # private/group (projekty prywatne = 1 członek)
+    if private_flag:
+        projects = projects.filter(member_count__lte=1)
 
-    # Filtrowanie po statusie
-    status_filter = request.GET.get("status", "all")
-    if status_filter == "in_progress":
-        projects = projects.filter(status="in_progress")
-    elif status_filter == "todo":
+    if group_flag:
+        projects = projects.filter(member_count__gt=1)
+
+    # status (bez done)
+    if status_filter == "todo":
         projects = projects.filter(status="todo")
-    elif status_filter == "all":
-        # Wszystkie aktywne: "todo" + "in_progress"
+    elif status_filter == "in_progress":
+        projects = projects.filter(status="in_progress")
+    else:
         projects = projects.filter(status__in=["todo", "in_progress"])
 
-    if not show_done:
-        projects = projects.filter(done=False)
-
-    projects = projects.filter(done=False)
-
-    due_filter = request.GET.get('due')
-
+    # due window
     if due_filter and due_filter.isdigit():
         days = int(due_filter)
         today = timezone.localdate()
-
-        # Filtrowanie projektów z datą końcową w podanym przedziale
         projects = projects.filter(
             due_at__date__gte=today,
             due_at__date__lte=today + timezone.timedelta(days=days),
         )
 
+    # done handling
+    if finished_flag:
+        projects = base_qs.filter(done=True)
+    else:
+        if not show_done:
+            projects = projects.filter(done=False)
 
-    # Filtrowanie po nazwie projektu
-    q = request.GET.get("q", "").strip()
-    if q:
-        projects = projects.filter(name__icontains=q)
+    # dropdown components
+    components = (
+        base_qs.exclude(component="")
+        .values_list("component", flat=True)
+        .distinct()
+        .order_by("component")
+    )
+    priority_map = [(4, "Urgent"), (3, "High"), (2, "Med"), (1, "Low"), (0, "All")]
+    priority_sections = []
+    for val, label in priority_map:
+        group = projects if val == 0 else projects.filter(priority=val)
+        priority_sections.append((label, group))
 
 
-
-    # Sortowanie po done i nazwie (tak jak w tasks po status i name)
+    done_projects = list(base_qs.filter(done=True).order_by("name"))
     projects = projects.order_by("done", "name")
 
-    context = {
+    return render(request, "tasks/project_list.html", {
         "projects": projects,
         "priorities": Project.PRIORITY,
+        "components": components,
         "done_projects": done_projects,
         "filters": {
-            "priority": priority_filter,
+            "q": q,
             "component": component,
             "sprint": sprint,
+            "priority": priority_filter,
             "status": status_filter,
             "show_done": show_done,
-            "q": q,
+            "finished": finished_flag,
+            "private": private_flag,
+            "group": group_flag,
+            "due": due_filter,
+            "priority_sections": priority_sections,
+
         },
-    }
-    return render(request, "tasks/project_list.html", context)
+    })
 
 
 @login_required
-def project_create(request):
+@require_POST
+def comment_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a task comment.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the comment to delete.
+
+    Returns:
+        HttpResponse: A redirect or a forbidden response.
+    """
+    comment = get_object_or_404(TaskComment, pk=pk)
+
+    is_author = comment.author == request.user
+    is_task_owner = comment.task.user == request.user
+
+    if is_author or is_task_owner:
+        comment.delete()
+        return redirect("tasks:detail", pk=comment.task.pk)
+
+    return HttpResponseForbidden("You do not have permission to delete this comment.")
+
+@login_required
+def project_create(request: HttpRequest) -> HttpResponse:
+    """
+    Create a new project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered project creation form or a redirect.
+    """
     if request.method == "POST":
         form = ProjectForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -532,7 +711,17 @@ def project_create(request):
 
 @never_cache
 @login_required
-def project_detail(request, pk):
+def project_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Display project details and handle new comments/members.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project.
+
+    Returns:
+        HttpResponse: The rendered project detail page or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -563,7 +752,7 @@ def project_detail(request, pk):
         ("High", tasks.filter(priority=3)),
         ("Medium", tasks.filter(priority=2)),
         ("Low", tasks.filter(priority=1)),
-        #("All", tasks.filter(priority=0)), # Uncomment this when we're able to group all tasks to All category or change it to use priority_mapping just like in the Tasks
+        ("All", tasks.filter(priority=0)),
     ]
 
     if request.method == "POST":
@@ -611,7 +800,17 @@ def project_detail(request, pk):
 
 
 @login_required
-def project_task_create(request, pk):
+def project_task_create(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Create a new task within a project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project.
+
+    Returns:
+        HttpResponse: The rendered task creation form or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -642,7 +841,17 @@ def project_task_create(request, pk):
 
 
 @login_required
-def project_update(request, pk):
+def project_update(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Update an existing project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project to update.
+
+    Returns:
+        HttpResponse: The rendered project update form or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Only the author can edit this project.")
@@ -659,7 +868,17 @@ def project_update(request, pk):
 
 
 @login_required
-def project_delete(request, pk):
+def project_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """
+    Delete a project.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+        pk (int): The primary key of the project to delete.
+
+    Returns:
+        HttpResponse: The rendered confirmation page or a redirect.
+    """
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Tylko autor projektu może go usunąć.")
@@ -673,7 +892,16 @@ def project_delete(request, pk):
 
 # ===== EXPORT =====
 @login_required
-def tasks_export_csv(request):
+def tasks_export_csv(request: HttpRequest) -> HttpResponse:
+    """
+    Export tasks to a CSV file.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: A response containing the CSV file attachment.
+    """
     project_id = request.GET.get("project_id")
 
     qs = (
@@ -721,7 +949,16 @@ def tasks_export_csv(request):
 
 
 @login_required
-def tasks_export_pdf(request):
+def tasks_export_pdf(request: HttpRequest) -> HttpResponse:
+    """
+    Export tasks to a PDF file (via HTML rendering).
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        HttpResponse: The rendered PDF export page.
+    """
     qs = (
         Task.objects.filter(
             Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
@@ -734,7 +971,16 @@ def tasks_export_pdf(request):
 
 @require_POST
 @login_required
-def task_move(request):
+def task_move(request: HttpRequest) -> JsonResponse:
+    """
+    Handle drag-and-drop task reordering/prioritization.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        JsonResponse: A JSON response indicating success or failure.
+    """
     try:
         data = json.loads(request.body.decode("utf-8"))
         task_id = int(data.get("task_id"))
@@ -769,10 +1015,85 @@ def task_move(request):
     return JsonResponse({"ok": True})
 
 
-def _user_tasks_qs(request):
+def _user_tasks_qs(request: HttpRequest) -> QuerySet[Task]:
+    """
+    Get the base QuerySet for user's tasks.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        QuerySet[Task]: A QuerySet of tasks visible to the user.
+    """
     return (
         Task.objects.filter(Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user))
         .prefetch_related("assignees", "project")
         .distinct()
         .order_by("status", "due_at", "-priority")
     )
+
+
+
+@login_required
+def tasks_progress_chart(request: HttpRequest) -> JsonResponse:
+    """
+    Generate data for the tasks progress chart.
+
+    Args:
+        request (HttpRequest): The incoming HTTP request.
+
+    Returns:
+        JsonResponse: JSON data for the chart.
+    """
+    year = request.GET.get("year")
+    month_param = request.GET.get("month")
+
+    base_qs = Task.objects.filter(
+        Q(user=request.user) |
+        Q(assignees=request.user) |
+        Q(project__members=request.user)
+    ).distinct()
+
+    total_acc = 0
+    done_acc = 0
+
+    if year and year.isdigit():
+        y = int(year)
+        if month_param and month_param.isdigit():
+            d = date(y, int(month_param), 1)
+            pre_qs = base_qs.filter(due_at__lt=d)
+        else:
+            d = date(y, 1, 1)
+            pre_qs = base_qs.filter(due_at__lt=d)
+
+        total_acc = pre_qs.count()
+        done_acc = pre_qs.filter(status='done').count()
+
+    qs = base_qs
+    if year and year.isdigit():
+        qs = qs.filter(due_at__year=int(year))
+
+        if month_param and month_param.isdigit():
+            qs = qs.filter(due_at__month=int(month_param))
+            qs = qs.annotate(period=TruncDate('due_at'))
+            date_format = '%d-%m-%Y'
+        else:
+            qs = qs.annotate(period=TruncMonth('due_at'))
+            date_format = '%m-%Y'
+
+    stats = qs.values('period').annotate(
+        total_in_period=Count('id'),
+        done_in_period=Count('id', filter=Q(status='done'))
+    ).order_by('period')
+
+    labels, total_cumsum, done_cumsum = [], [], []
+
+    for r in stats:
+        if r['period'] is None: continue
+        labels.append(r['period'].strftime(date_format))
+        total_acc += r['total_in_period']
+        done_acc += r['done_in_period']
+        total_cumsum.append(total_acc)
+        done_cumsum.append(done_acc)
+
+    return JsonResponse({'labels': labels, 'total': total_cumsum, 'done': done_cumsum})
