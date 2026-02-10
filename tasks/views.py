@@ -287,11 +287,22 @@ def calendar_view(request):
     prev_year_dt = datetime(year - 1, month, 1)
     next_year_dt = datetime(year + 1, month, 1)
 
+    # Generate months list
+    months_list = []
+    for m in range(1, 13):
+        months_list.append((m, calendar.month_name[m]))
+
+    # Generate years list (e.g., current year - 5 to + 5)
+    current_year = today.year
+    years_range = range(current_year - 5, current_year + 6)
+
     return render(request, "tasks/calendar.html", {
         "weeks": weeks,
         "month_label": datetime(year, month, 1).strftime("%B %Y"),
         "month": month,
         "year": year,
+        "months_list": months_list,
+        "years_list": years_range,
         "prev_month": prev_month_dt.month,
         "prev_year": prev_month_dt.year,
         "next_month": next_month_dt.month,

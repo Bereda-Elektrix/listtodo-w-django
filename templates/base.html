@@ -1119,9 +1119,14 @@
     .status-done { color: #16a34a; }
     .status-pending { color: #e11d48; }
 
-    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: nowrap; }
-    .page-actions > * { min-width: 140px; }
+    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .page-actions > * { min-width: auto; }
     .page-actions .btn, .page-actions .btn-outline { width: auto; min-height: 46px; }
+
+    /* Responsive Calendar */
+    .calendar-page .card {
+      overflow-x: auto;
+    }
 
     /* ZMIANA: było rgba(255,255,255,0.85) na sztywno */
     .footer {
@@ -1243,6 +1248,8 @@
     .theme-dark .badge.badge-private { color: #ef4444 !important; border-color: #ef4444 !important; }
 
     .section-urgent { border-left: 4px solid #ef4444; }
+    
+    .mobile-weekday { display: none; }
     .section-high { border-left: 4px solid #f97316; }
     .section-medium { border-left: 4px solid #3b82f6; }
     .section-low { border-left: 4px solid #10b981; }
@@ -1716,20 +1723,38 @@ html, body {
         grid-template-columns: 1fr !important; 
     }
 
-    /* 4. Calendar Horizontal Swipe Fix */
+    /* 4. Calendar Mobile Stack View */
     .calendar-page .card {
-        overflow-x: auto !important; 
+        overflow-x: hidden !important; 
         display: block !important;
-        -webkit-overflow-scrolling: touch;
         padding: 8px !important;
         border: 1px solid var(--border);
     }
 
-    /* Forces the grid to be wide enough to swipe */
-    .calendar-grid, .weekdays-row {
-        min-width: 750px !important; 
-        display: grid !important;
-        grid-template-columns: repeat(7, 1fr) !important;
+    .weekdays-row {
+        display: none !important;
+    }
+
+    .calendar-grid {
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.5rem !important;
+    }
+    
+    .day-cell {
+        min-height: 100px !important;
+    }
+    
+    .mobile-weekday {
+        display: inline-block !important;
+        margin-right: 8px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+    
+    .day-empty {
+        display: none !important;
     }
 
     .calendar-controls {
@@ -1806,7 +1831,7 @@ html, body {
       {% with name=request.resolver_match.url_name %}
         {% if user.is_authenticated %}
           <a href="{% url 'accounts:settings' %}" class="nav-item user-greeting">Hello, {{ user.email }}</a>
-          <a href="{% url 'tasks:calendar' %}" class="nav-item {% if name == 'calendar' %}active{% endif %}">Calendar</a>
+          <a href="{% url 'tasks:calendar' %}" class="nav-item {% if name == 'calendar' or name == 'calendar_week' %}active{% endif %}">Calendar</a>
           <a href="{% url 'tasks:list' %}?view=content" class="nav-item {% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
           <a href="{% url 'tasks:project_list' %}?view=content" class="nav-item {% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
           <a href="{% url 'accounts:logout' %}" class="signout">Sign out</a>
