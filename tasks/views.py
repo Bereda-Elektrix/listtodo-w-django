@@ -4,13 +4,11 @@ import csv
 import io
 import json
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional, Union
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Count, Case, When, Value, BooleanField, QuerySet
+from django.db.models import Q, Count, Case, When, Value, BooleanField
 from django.http import (
-    HttpRequest,
     HttpResponse,
     HttpResponseBadRequest,
     HttpResponseForbidden,
@@ -39,16 +37,7 @@ User = get_user_model()
 
 # ===== ZADANIA (lista: własne, przypisane, projektowe) =====
 @login_required
-def task_list(request: HttpRequest) -> HttpResponse:
-    """
-    Display the main task list (board) with filtering and sorting options.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered task list page.
-    """
+def task_list(request):
     # baza dostępu (bez dubli)
     base_qs = (
     Task.objects.filter(
@@ -227,16 +216,7 @@ def task_list(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
-def calendar_view(request: HttpRequest) -> HttpResponse:
-    """
-    Display a monthly calendar view of tasks and projects.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered calendar page.
-    """
+def calendar_view(request):
     today = timezone.localdate()
     try:
         month = int(request.GET.get("month", today.month))
@@ -307,11 +287,22 @@ def calendar_view(request: HttpRequest) -> HttpResponse:
     prev_year_dt = datetime(year - 1, month, 1)
     next_year_dt = datetime(year + 1, month, 1)
 
+    # Generate months list
+    months_list = []
+    for m in range(1, 13):
+        months_list.append((m, calendar.month_name[m]))
+
+    # Generate years list (e.g., current year - 5 to + 5)
+    current_year = today.year
+    years_range = range(current_year - 5, current_year + 6)
+
     return render(request, "tasks/calendar.html", {
         "weeks": weeks,
         "month_label": datetime(year, month, 1).strftime("%B %Y"),
         "month": month,
         "year": year,
+        "months_list": months_list,
+        "years_list": years_range,
         "prev_month": prev_month_dt.month,
         "prev_year": prev_month_dt.year,
         "next_month": next_month_dt.month,
@@ -324,16 +315,7 @@ def calendar_view(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
-def calendar_week(request: HttpRequest) -> HttpResponse:
-    """
-    Display a weekly calendar view of tasks and projects.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered weekly calendar page.
-    """
+def calendar_week(request):
     today = timezone.localdate()
     start_str = request.GET.get("start")
     try:
@@ -389,16 +371,7 @@ def calendar_week(request: HttpRequest) -> HttpResponse:
 
 # ===== TASK CREATE / UPDATE / DETAIL / DELETE =====
 @login_required
-def task_create(request: HttpRequest) -> HttpResponse:
-    """
-    Create a new personal task.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered task creation form or a redirect.
-    """
+def task_create(request):
     if request.method == "POST":
         form = PersonalTaskForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -415,17 +388,7 @@ def task_create(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
-def task_update(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Update an existing task.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the task to update.
-
-    Returns:
-        HttpResponse: The rendered task update form or a redirect.
-    """
+def task_update(request, pk):
     t = get_object_or_404(Task, pk=pk)
 
     allowed = (
@@ -463,17 +426,7 @@ def task_update(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
-def task_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Display task details and handle new comments.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the task.
-
-    Returns:
-        HttpResponse: The rendered task detail page or a redirect.
-    """
+def task_detail(request, pk):
     t = get_object_or_404(Task, pk=pk)
     hide = request.GET.get("hide_comments")
 
@@ -504,17 +457,7 @@ def task_detail(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
-def task_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Delete a task.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the task to delete.
-
-    Returns:
-        HttpResponse: The rendered confirmation page or a redirect.
-    """
+def task_delete(request, pk):
     try:
         t = Task.objects.select_related("project", "user").get(pk=pk)
     except Task.DoesNotExist:
@@ -531,16 +474,7 @@ def task_delete(request: HttpRequest, pk: int) -> HttpResponse:
 # ===== PROJEKTY =====
 @never_cache
 @login_required
-def project_list(request: HttpRequest) -> HttpResponse:
-    """
-    Display the list of projects with filtering options.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered project list page.
-    """
+def project_list(request):
     base_qs = (
         Project.objects
         .filter(Q(members=request.user) | Q(created_by=request.user))
@@ -662,17 +596,7 @@ def project_list(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
-def comment_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Delete a task comment.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the comment to delete.
-
-    Returns:
-        HttpResponse: A redirect or a forbidden response.
-    """
+def comment_delete(request, pk):
     comment = get_object_or_404(TaskComment, pk=pk)
 
     is_author = comment.author == request.user
@@ -685,16 +609,7 @@ def comment_delete(request: HttpRequest, pk: int) -> HttpResponse:
     return HttpResponseForbidden("You do not have permission to delete this comment.")
 
 @login_required
-def project_create(request: HttpRequest) -> HttpResponse:
-    """
-    Create a new project.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered project creation form or a redirect.
-    """
+def project_create(request):
     if request.method == "POST":
         form = ProjectForm(request.POST, request_user=request.user)
         if form.is_valid():
@@ -711,17 +626,7 @@ def project_create(request: HttpRequest) -> HttpResponse:
 
 @never_cache
 @login_required
-def project_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Display project details and handle new comments/members.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the project.
-
-    Returns:
-        HttpResponse: The rendered project detail page or a redirect.
-    """
+def project_detail(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -800,17 +705,7 @@ def project_detail(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
-def project_task_create(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Create a new task within a project.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the project.
-
-    Returns:
-        HttpResponse: The rendered task creation form or a redirect.
-    """
+def project_task_create(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if not (p.members.filter(id=request.user.id).exists() or p.created_by_id == request.user.id):
         return redirect("tasks:project_list")
@@ -841,17 +736,7 @@ def project_task_create(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
-def project_update(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Update an existing project.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the project to update.
-
-    Returns:
-        HttpResponse: The rendered project update form or a redirect.
-    """
+def project_update(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Only the author can edit this project.")
@@ -868,17 +753,7 @@ def project_update(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @login_required
-def project_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    """
-    Delete a project.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        pk (int): The primary key of the project to delete.
-
-    Returns:
-        HttpResponse: The rendered confirmation page or a redirect.
-    """
+def project_delete(request, pk):
     p = get_object_or_404(Project, pk=pk)
     if p.created_by_id != request.user.id:
         return HttpResponseForbidden("Tylko autor projektu może go usunąć.")
@@ -892,16 +767,47 @@ def project_delete(request: HttpRequest, pk: int) -> HttpResponse:
 
 # ===== EXPORT =====
 @login_required
-def tasks_export_csv(request: HttpRequest) -> HttpResponse:
-    """
-    Export tasks to a CSV file.
+def projects_export_csv(request):
+    qs = Project.objects.filter(
+        Q(created_by=request.user) | Q(members=request.user)
+    ).distinct().order_by("status", "due_at", "-priority")
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="projects_export.csv"'
 
-    Returns:
-        HttpResponse: A response containing the CSV file attachment.
-    """
+    writer = csv.writer(response)
+    writer.writerow([
+        "id", "name", "description", "due_at", "priority", "status",
+        "component", "sprint", "created_by", "members_count"
+    ])
+
+    for p in qs:
+        writer.writerow([
+            p.id,
+            p.name,
+            p.description or "",
+            p.due_at.isoformat() if p.due_at else "",
+            p.priority,
+            p.status,
+            p.component or "",
+            p.sprint if p.sprint is not None else "",
+            p.created_by.email,
+            p.members.count(),
+        ])
+
+    return response
+
+
+@login_required
+def projects_export_pdf(request):
+    qs = Project.objects.filter(
+        Q(created_by=request.user) | Q(members=request.user)
+    ).distinct().order_by("status", "due_at", "-priority")
+    return render(request, "tasks/project_export_pdf.html", {"projects": qs})
+
+
+@login_required
+def tasks_export_csv(request):
     project_id = request.GET.get("project_id")
 
     qs = (
@@ -949,16 +855,7 @@ def tasks_export_csv(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
-def tasks_export_pdf(request: HttpRequest) -> HttpResponse:
-    """
-    Export tasks to a PDF file (via HTML rendering).
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: The rendered PDF export page.
-    """
+def tasks_export_pdf(request):
     qs = (
         Task.objects.filter(
             Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user)
@@ -971,16 +868,7 @@ def tasks_export_pdf(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 @login_required
-def task_move(request: HttpRequest) -> JsonResponse:
-    """
-    Handle drag-and-drop task reordering/prioritization.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        JsonResponse: A JSON response indicating success or failure.
-    """
+def task_move(request):
     try:
         data = json.loads(request.body.decode("utf-8"))
         task_id = int(data.get("task_id"))
@@ -1015,16 +903,7 @@ def task_move(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"ok": True})
 
 
-def _user_tasks_qs(request: HttpRequest) -> QuerySet[Task]:
-    """
-    Get the base QuerySet for user's tasks.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        QuerySet[Task]: A QuerySet of tasks visible to the user.
-    """
+def _user_tasks_qs(request):
     return (
         Task.objects.filter(Q(user=request.user) | Q(assignees=request.user) | Q(project__members=request.user))
         .prefetch_related("assignees", "project")
@@ -1035,16 +914,7 @@ def _user_tasks_qs(request: HttpRequest) -> QuerySet[Task]:
 
 
 @login_required
-def tasks_progress_chart(request: HttpRequest) -> JsonResponse:
-    """
-    Generate data for the tasks progress chart.
-
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        JsonResponse: JSON data for the chart.
-    """
+def tasks_progress_chart(request):
     year = request.GET.get("year")
     month_param = request.GET.get("month")
 

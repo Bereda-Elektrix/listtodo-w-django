@@ -16,7 +16,10 @@ if [ $? -ne 0 ]; then
     pip install -r requirements.txt
 fi
 
+# Wykonanie migracji
+echo "Wykonywanie migracji..."
+python3 manage.py migrate
+
 # Uruchomienie serwera
 echo "Uruchamianie serwera Django..."
-python3 manage.py migrate
 python3 manage.py runserver 0.0.0.0:8000

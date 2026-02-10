@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% load tz %}
+
+{% block container_class %}fluid{% endblock %}
+
 {% block content %}
 
 <div class="tasks-page">
@@ -292,7 +295,7 @@
 
 
 <!-- INTERACTIVE TASKS PROGRESS CHART -->
-<div class="card tasks-chart-card" style="margin-bottom: 2rem; padding: 1rem;">
+<div class="card tasks-chart-card" style="margin-bottom: 2rem; padding: 1rem; margin-top: 3rem;">
   <h3>Tasks Progress Over Time</h3>
 
   <div style="margin-bottom: 1rem;">

@@ -6,7 +6,20 @@
     <h1 class="page-title">Calendar</h1>
 
     <div class="page-actions">
-      <a class="btn-outline btn-back" href="?month={{ prev_month }}&year={{ prev_year }}">Prev</a>
+      <form method="get" style="display:flex; gap:0.5rem; align-items:center; margin-right: 0.5rem;">
+        <select name="month" onchange="this.form.submit()" style="width:auto; cursor:pointer;">
+          {% for m_num, m_name in months_list %}
+            <option value="{{ m_num }}" {% if m_num == month %}selected{% endif %}>{{ m_name }}</option>
+          {% endfor %}
+        </select>
+        <select name="year" onchange="this.form.submit()" style="width:auto; cursor:pointer;">
+          {% for y in years_list %}
+            <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <a class="btn-outline btn-back" href="?month={{ prev_month }}&year={{ prev_year }}">Previous</a>
       <a class="btn-outline" href="?month={{ today.month }}&year={{ today.year }}">Today</a>
       <a class="btn" href="?month={{ next_month }}&year={{ next_year }}">Next</a>
 
@@ -37,6 +50,7 @@
           {% if d %}
             <div class="day-cell calendar-day {% if d.is_today %}today{% endif %} {% if d.count and d.count > 0 %}has-tasks{% endif %}">
               <div class="day-head">
+                <span class="mobile-weekday">{{ d.date|date:"l" }}</span>
                 <span class="date">{{ d.date|date:"d" }}</span>
 
                 {% if d.count and d.count > 0 %}
