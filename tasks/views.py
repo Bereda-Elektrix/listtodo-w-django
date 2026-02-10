@@ -756,6 +756,46 @@ def project_delete(request, pk):
 
 # ===== EXPORT =====
 @login_required
+def projects_export_csv(request):
+    qs = Project.objects.filter(
+        Q(created_by=request.user) | Q(members=request.user)
+    ).distinct().order_by("status", "due_at", "-priority")
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="projects_export.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "id", "name", "description", "due_at", "priority", "status",
+        "component", "sprint", "created_by", "members_count"
+    ])
+
+    for p in qs:
+        writer.writerow([
+            p.id,
+            p.name,
+            p.description or "",
+            p.due_at.isoformat() if p.due_at else "",
+            p.priority,
+            p.status,
+            p.component or "",
+            p.sprint if p.sprint is not None else "",
+            p.created_by.email,
+            p.members.count(),
+        ])
+
+    return response
+
+
+@login_required
+def projects_export_pdf(request):
+    qs = Project.objects.filter(
+        Q(created_by=request.user) | Q(members=request.user)
+    ).distinct().order_by("status", "due_at", "-priority")
+    return render(request, "tasks/project_export_pdf.html", {"projects": qs})
+
+
+@login_required
 def tasks_export_csv(request):
     project_id = request.GET.get("project_id")
 
