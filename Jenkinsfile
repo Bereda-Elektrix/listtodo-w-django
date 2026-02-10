@@ -11,7 +11,8 @@ pipeline {
             steps {
                 script {
                     // Build the docker image for testing
-                    sh 'docker build -t listtodo-test .'
+                    // Dockerfile is located in docker/backend/Dockerfile
+                    sh 'docker build -f docker/backend/Dockerfile -t listtodo-test .'
                     
                     // Run tests inside the container
                     // Using --rm to clean up the container after run
