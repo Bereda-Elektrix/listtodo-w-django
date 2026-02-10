@@ -2,7 +2,7 @@ from pathlib import Path
 import os, sys
 BASE_DIR = Path(__file__).resolve().parent.parent
 ON_AZURE = 'WEBSITE_HOSTNAME' in os.environ
-ON_AZURE = True # For debugging override
+# ON_AZURE = True # For debugging override
 
 INSTALLED_APPS = [
     "django.contrib.admin",
