@@ -1119,9 +1119,10 @@
     .status-done { color: #16a34a; }
     .status-pending { color: #e11d48; }
 
-    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
     .page-actions > * { min-width: auto; }
     .page-actions .btn, .page-actions .btn-outline { width: auto; min-height: 46px; }
+    .page-actions .add-task-btn { min-width: 180px; }
 
     /* Responsive Calendar */
     .calendar-page .card {
@@ -1260,8 +1261,8 @@
 
     .priority-grid { display: grid; grid-template-columns: repeat(2, minmax(420px, 1fr)); gap: 0.75rem; justify-content: center; }
     .tasks-section { margin-top: 1.5rem; }
-    .project-page { max-width: 1600px; margin: 0 auto; }
-    .footer .container { max-width: 1600px; margin: 0 auto; }
+    /* Removed .project-page restriction to match tasks view (1800px) */
+    .footer .container { margin: 0 auto; }
     .btn-back { min-width: 120px; }
 
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
@@ -1366,7 +1367,6 @@
     .filter-card { padding: 0.3rem 0.6rem; border-width: 0.5px; }
     .filter-card .form-grid { margin: 0.25rem 0; gap: 0.75rem; }
     .filter-card { width: 100%; margin: 2rem auto; padding: 2rem; }
-    .project-page .filter-card { width: auto; margin-left: 1rem; margin-right: 1rem; }
 
     .filter-card .form-grid .filters-inline { grid-column: 1 / -1; }
     .tasks-filter-card .filters-inline { margin-top: 0 !important; padding-right: 0.75rem; }
@@ -1405,8 +1405,8 @@
     }
 
     .filter-card .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0.25rem 0; gap: 0.75rem; }
-    .tasks-filter-card { padding-right: 2rem; max-width: 1200px; margin: 2rem auto; width: 100%; }
-    .tasks-page-header { max-width: 1200px; margin: 0 auto; padding: 0; margin-bottom: 0rem; }
+    .tasks-filter-card { padding-right: 2rem; max-width: 100%; margin: 2rem auto; width: 100%; margin-left: 0; margin-right: 0; }
+    .tasks-page-header { max-width: 100%; margin: 0 auto; padding: 0; margin-bottom: 0rem; }
     .tasks-page-header .add-task-btn { margin-right: 0; }
 
     .filter-card label,
@@ -1593,7 +1593,7 @@
     .tasks-filter-card,
     .tasks-stats,
     .board-scroller{
-    max-width: 1600px;
+    max-width: 100%;
     margin-left: auto;
     margin-right: auto;
     }
