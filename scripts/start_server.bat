@@ -1,5 +1,5 @@
 @echo off
-cd /d "%~dp0"
+cd /d "%~dp0\.."
 set "PYTHONPATH=%CD%"
 set "PATH=%CD%\python_env;%CD%\python_env\Scripts;%PATH%"
 

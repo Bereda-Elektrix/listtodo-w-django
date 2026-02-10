@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import List, Optional, Any
 from django import forms
 from django.db import models
 from django.contrib.auth import get_user_model
@@ -12,6 +14,9 @@ DATETIME_INPUT_FORMAT = "%Y-%m-%dT%H:%M"
 
 
 class PersonalTaskForm(forms.ModelForm):
+    """
+    Form for creating and updating personal tasks.
+    """
     title = forms.CharField(
         max_length=100,
         widget=forms.TextInput(attrs={"placeholder": "Enter task title..."}),
@@ -77,7 +82,14 @@ class PersonalTaskForm(forms.ModelForm):
             "delete_on_completion",
         ]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
+        """
+        Initialize the PersonalTaskForm.
+
+        Args:
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments. Expects 'request_user' for context.
+        """
         self.request_user = kwargs.pop("request_user", None)
         super().__init__(*args, **kwargs)
 
@@ -98,7 +110,16 @@ class PersonalTaskForm(forms.ModelForm):
         else:
             self.fields["current_assignees"].queryset = User.objects.none()
 
-    def clean_invite_emails(self):
+    def clean_invite_emails(self) -> List[User]:
+        """
+        Validate and resolve email addresses to User objects.
+
+        Returns:
+            List[User]: A list of valid User objects corresponding to the provided emails.
+
+        Raises:
+            ValidationError: If any email is invalid or the user is not registered.
+        """
         emails_raw = self.cleaned_data.get("invite_emails", "")
         if not emails_raw:
             return []
@@ -112,7 +133,16 @@ class PersonalTaskForm(forms.ModelForm):
                 raise forms.ValidationError(f"User {email} is not registered.")
         return valid_users
 
-    def clean_dependencies(self):
+    def clean_dependencies(self) -> Any:
+        """
+        Validate task dependencies to prevent circular references and self-dependency.
+
+        Returns:
+            Any: The cleaned dependencies queryset/list.
+
+        Raises:
+            ValidationError: If self-dependency or circular dependency is detected.
+        """
         deps = self.cleaned_data.get("dependencies")
         if not deps:
             return deps
@@ -127,7 +157,16 @@ class PersonalTaskForm(forms.ModelForm):
                 )
         return deps
 
-    def clean_status(self):
+    def clean_status(self) -> str:
+        """
+        Validate task status transitions.
+
+        Returns:
+            str: The cleaned status string.
+
+        Raises:
+            ValidationError: If the task is blocked but marked as done.
+        """
         status = self.cleaned_data.get("status")
         if status == "done" and self.instance.pk and getattr(self.instance, "is_blocked", False):
             raise forms.ValidationError(
@@ -135,7 +174,16 @@ class PersonalTaskForm(forms.ModelForm):
             )
         return status
 
-    def save(self, commit=True):
+    def save(self, commit: bool = True) -> Optional[Task]:
+        """
+        Save the task and handle related m2m relationships (assignees, dependencies).
+
+        Args:
+            commit (bool): Whether to commit the changes to the database.
+
+        Returns:
+            Optional[Task]: The saved Task instance, or None if deleted upon completion.
+        """
         inst = super().save(commit=False)
 
         if inst.status == "done" and inst.delete_on_completion:
@@ -143,7 +191,7 @@ class PersonalTaskForm(forms.ModelForm):
                 inst.delete()
                 return None
 
-        def save_m2m_custom():
+        def save_m2m_custom() -> None:
             old_assignees = set(inst.assignees.all())
             selected = set(self.cleaned_data.get("current_assignees", []))
             invited = set(self.cleaned_data.get("invite_emails", []))
@@ -207,6 +255,9 @@ class PersonalTaskForm(forms.ModelForm):
 
 
 class ProjectTaskForm(forms.ModelForm):
+    """
+    Form for creating and updating tasks within a project context.
+    """
     due_at = forms.DateTimeField(
         required=False,
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
@@ -218,7 +269,15 @@ class ProjectTaskForm(forms.ModelForm):
         widget=forms.SelectMultiple(attrs={"size": 6, "class": "select-multi"}),
     )
 
-    def __init__(self, *args, project=None, **kwargs):
+    def __init__(self, *args, project=None, **kwargs) -> None:
+        """
+        Initialize the ProjectTaskForm.
+
+        Args:
+            *args: Variable length argument list.
+            project (Optional[Project]): The project to which the task belongs.
+            **kwargs: Arbitrary keyword arguments.
+        """
         super().__init__(*args, **kwargs)
         if project:
             self.fields["assignees"].queryset = project.members.all()
@@ -241,6 +300,9 @@ class ProjectTaskForm(forms.ModelForm):
 
 
 class ProjectForm(forms.ModelForm):
+    """
+    Form for creating and updating projects.
+    """
     work_with_others = forms.BooleanField(required=False, label="Work on this project with others")
 
     due_at = forms.DateTimeField(
@@ -286,7 +348,14 @@ class ProjectForm(forms.ModelForm):
             "dependencies",
         ]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
+        """
+        Initialize the ProjectForm.
+
+        Args:
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments. Expects 'request_user'.
+        """
         self.request_user = kwargs.pop("request_user", None)
         super().__init__(*args, **kwargs)
 
@@ -305,7 +374,16 @@ class ProjectForm(forms.ModelForm):
                 dep_qs = dep_qs.exclude(pk=self.instance.pk)
             self.fields["dependencies"].queryset = dep_qs
 
-    def clean_invite_emails(self):
+    def clean_invite_emails(self) -> List[User]:
+        """
+        Validate and resolve email addresses to User objects.
+
+        Returns:
+            List[User]: A list of valid User objects.
+
+        Raises:
+            ValidationError: If any email is invalid or the user is not registered.
+        """
         emails_raw = self.cleaned_data.get("invite_emails", "")
         if not emails_raw:
             return []
@@ -319,7 +397,16 @@ class ProjectForm(forms.ModelForm):
                 raise forms.ValidationError(f"Invalid email: {email}")
         return valid_users
 
-    def clean_dependencies(self):
+    def clean_dependencies(self) -> Any:
+        """
+        Validate project dependencies to prevent circular references and self-dependency.
+
+        Returns:
+            Any: The cleaned dependencies queryset/list.
+
+        Raises:
+            ValidationError: If self-dependency or circular dependency is detected.
+        """
         deps = self.cleaned_data.get("dependencies")
         if not deps:
             return deps
@@ -334,10 +421,19 @@ class ProjectForm(forms.ModelForm):
                 )
         return deps
 
-    def save(self, commit=True):
+    def save(self, commit: bool = True) -> Project:
+        """
+        Save the project and handle related m2m relationships.
+
+        Args:
+            commit (bool): Whether to commit the changes to the database.
+
+        Returns:
+            Project: The saved Project instance.
+        """
         inst = super().save(commit=False)
 
-        def save_m2m_custom():
+        def save_m2m_custom() -> None:
             old_members = set(inst.members.all())
             selected = set(self.cleaned_data.get("current_members", []))
             invited = set(self.cleaned_data.get("invite_emails", []))
@@ -381,13 +477,24 @@ class ProjectForm(forms.ModelForm):
 
 
 class ProjectMembersForm(forms.ModelForm):
+    """
+    Form for managing project members.
+    """
     members = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(),
         required=True,
         widget=forms.SelectMultiple(attrs={"size": 8, "class": "select-multi"}),
     )
 
-    def __init__(self, *a, project: Project | None = None, **kw):
+    def __init__(self, *a, project: Optional[Project] = None, **kw) -> None:
+        """
+        Initialize the ProjectMembersForm.
+
+        Args:
+            *a: Variable length argument list.
+            project (Optional[Project]): The project whose members are being managed.
+            **kw: Arbitrary keyword arguments.
+        """
         kw.pop("request_user", None)
         super().__init__(*a, **kw)
         self.fields["members"].queryset = (
@@ -402,8 +509,14 @@ class ProjectMembersForm(forms.ModelForm):
 
 
 class TaskCommentForm(forms.Form):
+    """
+    Form for adding comments to a task.
+    """
     content = forms.CharField(label="Comment", max_length=200, widget=forms.Textarea(attrs={"rows": 3}))
 
 
 class ProjectCommentForm(forms.Form):
+    """
+    Form for adding comments to a project.
+    """
     content = forms.CharField(label="Comment", max_length=200, widget=forms.Textarea(attrs={"rows": 3}))
