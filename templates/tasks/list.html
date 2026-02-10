@@ -13,7 +13,7 @@
       <button type="button" class="btn-outline" onclick="toggleExport()">Export ▾</button>
 
       <div id="export-menu"
-           style="display:none; position:absolute; right:0; top:110%; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow: var(--shadow-md); min-width:160px; z-index:2000; overflow:hidden;">
+           style="display:none; position:absolute; left:0; top:110%; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow: var(--shadow-md); min-width:160px; z-index:2000; overflow:hidden;">
         <a href="{% url 'tasks:export_csv' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">Export CSV</a>
         <a href="{% url 'tasks:export_pdf' %}" style="display:block; padding:10px 12px; text-decoration:none; color:var(--dark);">Export PDF</a>
       </div>
@@ -25,7 +25,7 @@
   <!-- FILTERS -->
   <div class="card filter-card tasks-filter-card">
     <form method="get" class="form-grid tasks-filter-grid">
-      <input type="hidden" name="view" value="content" />
+
 
       <div class="form-group">
         <label for="q">Search</label>

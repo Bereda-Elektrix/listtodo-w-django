@@ -10,3 +10,15 @@ services:
     environment:
       - DEBUG=1
       - SQL_ENGINE=sqlite
+
+  jenkins:
+    image: jenkins/jenkins:lts
+    user: root
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+volumes:
+  jenkins_home:

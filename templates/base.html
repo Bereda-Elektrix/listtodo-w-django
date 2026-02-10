@@ -1119,9 +1119,10 @@
     .status-done { color: #16a34a; }
     .status-pending { color: #e11d48; }
 
-    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .page-actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
     .page-actions > * { min-width: auto; }
     .page-actions .btn, .page-actions .btn-outline { width: auto; min-height: 46px; }
+    .page-actions .add-task-btn { min-width: 180px; }
 
     /* Responsive Calendar */
     .calendar-page .card {
@@ -1260,8 +1261,8 @@
 
     .priority-grid { display: grid; grid-template-columns: repeat(2, minmax(420px, 1fr)); gap: 0.75rem; justify-content: center; }
     .tasks-section { margin-top: 1.5rem; }
-    .project-page { max-width: 1600px; margin: 0 auto; }
-    .footer .container { max-width: 1600px; margin: 0 auto; }
+    /* Removed .project-page restriction to match tasks view (1800px) */
+    .footer .container { margin: 0 auto; }
     .btn-back { min-width: 120px; }
 
     @media (min-width: 1600px) { .tasks-priority-grid { grid-template-columns: repeat(4, minmax(520px, 1fr)); } }
@@ -1374,9 +1375,7 @@
 
     .compact-card { padding: 0.75rem 1rem; }
     .projects-card { width: 100%; display: block; }
-    .tasks .filter-card,
-    .project-page .filter-card,
-    .project-view .filter-card { width: 100%; }
+    
     .projects-card .list { width: 100%; }
     .projects-card .list-item { display: grid; grid-template-columns: 2.2fr 220px auto; align-items: center; gap: 1.25rem; }
     .projects-card .list-item-main strong a { display: inline-block; }
@@ -1406,8 +1405,8 @@
     }
 
     .filter-card .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0.25rem 0; gap: 0.75rem; }
-    .tasks-filter-card { padding-right: 0; max-width: 1200px; margin: 0 auto; }
-    .tasks-page-header { max-width: 1200px; margin: 0 auto; padding: 0; margin-bottom: 0.6rem; }
+    .tasks-filter-card { padding-right: 2rem; max-width: 100%; margin: 2rem auto; width: 100%; margin-left: 0; margin-right: 0; }
+    .tasks-page-header { max-width: 100%; margin: 0 auto; padding: 0; margin-bottom: 0rem; }
     .tasks-page-header .add-task-btn { margin-right: 0; }
 
     .filter-card label,
@@ -1594,7 +1593,7 @@
     .tasks-filter-card,
     .tasks-stats,
     .board-scroller{
-    max-width: 1600px;
+    max-width: 100%;
     margin-left: auto;
     margin-right: auto;
     }
@@ -1823,7 +1822,7 @@ html, body {
 <body class="theme-{{ request.session.theme|default:'light' }}" {% if request.session.bg_color %}style="--bg: {{ request.session.bg_color }}"{% endif %}>
 <nav>
   <div class="container nav-container">
-    <a href="{% url 'tasks:list' %}" class="logo">ListToDo</a>
+    <a href="{% url 'tasks:home' %}" class="logo">ListToDo</a>
     
     <button class="menu-toggle" id="mobile-menu-btn" aria-label="Toggle menu">☰</button>
     
@@ -1832,8 +1831,8 @@ html, body {
         {% if user.is_authenticated %}
           <a href="{% url 'accounts:settings' %}" class="nav-item user-greeting">Hello, {{ user.email }}</a>
           <a href="{% url 'tasks:calendar' %}" class="nav-item {% if name == 'calendar' or name == 'calendar_week' %}active{% endif %}">Calendar</a>
-          <a href="{% url 'tasks:list' %}?view=content" class="nav-item {% if name == 'list' and request.GET.view %}active{% endif %}">Tasks</a>
-          <a href="{% url 'tasks:project_list' %}?view=content" class="nav-item {% if name == 'project_list' and request.GET.view %}active{% endif %}">Projects</a>
+          <a href="{% url 'tasks:list' %}" class="nav-item {% if name == 'list' %}active{% endif %}">Tasks</a>
+          <a href="{% url 'tasks:project_list' %}" class="nav-item {% if name == 'project_list' %}active{% endif %}">Projects</a>
           <a href="{% url 'accounts:logout' %}" class="signout">Sign out</a>
         {% else %}
           <a href="{% url 'accounts:login' %}" class="nav-item">Login</a>
@@ -1843,46 +1842,41 @@ html, body {
     </div>
   </div>
 </nav>
-<br></br>
-<br></br>
+<div style="height: 5rem;"></div>
 
   <div class="container {% with name=request.resolver_match.url_name %}{% if name == 'project_list' %}project-page{% endif %}{% endwith %}">
     {% with name=request.resolver_match.url_name %}
-      {% if name == 'list' or name == 'project_list' %}
-        {% if not request.GET.view %}
+      {% if name == 'home' %}
         <div class="hero">
           <h1>ListToDo</h1>
           <p>Modern app for managing tasks and projects</p>
         </div>
-        {% endif %}
       {% endif %}
     {% endwith %}
 
     {% with name=request.resolver_match.url_name %}
-      {% if name == 'list' or name == 'project_list' %}
-        {% if not request.GET.view %}
+      {% if name == 'home' %}
         <div class="dashboard">
           <div class="card">
             <div class="card-icon">📋</div>
             <h3>Manage tasks</h3>
             <p>Create, edit and organize your tasks in one place</p>
-            <a href="{% url 'tasks:list' %}?view=content" class="btn">Go to tasks</a>
+            <a href="{% url 'tasks:list' %}" class="btn">Go to tasks</a>
           </div>
 
           <div class="card">
             <div class="card-icon">📁</div>
             <h3>Manage projects</h3>
             <p>Group tasks into projects for better organization</p>
-            <a href="{% url 'tasks:project_list' %}?view=content" class="btn">Go to projects</a>
+            <a href="{% url 'tasks:project_list' %}" class="btn">Go to projects</a>
           </div>
         </div>
-        {% endif %}
       {% endif %}
     {% endwith %}
 
     <div class="main-content">
       {% with name=request.resolver_match.url_name %}
-        {% if not name == 'list' and not name == 'project_list' or request.GET.view %}
+        {% if name != 'home' %}
           {% block content %}{% endblock %}
         {% endif %}
       {% endwith %}
