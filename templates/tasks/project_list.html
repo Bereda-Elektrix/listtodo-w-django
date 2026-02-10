@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% load tz %}
+
+{% block container_class %}fluid{% endblock %}
+
 {% block content %}
 
 <div class="tasks-page">
@@ -97,7 +100,7 @@
   </div>
 
   <!-- LISTA PROJEKTÓW -->
-  <div class="card compact-card projects-card">
+  <div class="card compact-card projects-card" style="margin-top: 3rem;">
     <ul class="list">
       {% for p in projects %}
         <li class="list-item">

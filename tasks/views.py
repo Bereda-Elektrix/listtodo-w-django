@@ -1,3 +1,4 @@
+from __future__ import annotations
 import calendar
 import csv
 import io

@@ -77,12 +77,11 @@
 
     .container {
     width: 100%;
-    /* Increase this from 1200px to something much wider, or remove it */
-    max-width: 1600px; 
+    max-width: 1800px; 
     margin: 0 auto;
-    padding: 0 2rem;
+    padding: 0 1rem;
     }
-    .project-page { max-width: 1400px; }
+    .project-page { max-width: 1800px; }
 
     nav {
       background: rgba(255, 255, 255, 0.95);
@@ -425,8 +424,12 @@
     .tasks-filter-grid{
       margin-bottom: 0.5rem;
       display:grid;
-      grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px;
+    }
+
+    .tasks-filter-card {
+        padding: 1.25rem !important;
     }
 
     .tasks-filters-inline{
@@ -489,14 +492,182 @@
     align-items: flex-start;
     /* This ensures that if the screen is massive, 
        the cards don't stretch to ridiculous widths */
-    justify-content: center; 
+    justify-content: space-between; 
+    flex-wrap: wrap;
 }
 
 .tasks-priority-grid .card {
-    flex: 1;
+    flex: 1 1 300px;
     /* This keeps the card from getting too skinny OR too wide */
     min-width: 320px;
-    max-width: 500px; 
+}
+
+/* Mobile Navigation & Media Queries */
+
+/* Toggle Button - hidden on desktop */
+.menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--dark);
+    padding: 0.5rem;
+}
+
+@media (max-width: 1024px) {
+    .tasks-priority-grid {
+        flex-direction: column;
+    }
+    .tasks-priority-grid .card {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin-bottom: 1rem; /* Add spacing between stacked cards */
+    }
+    /* Let the auto-fit grid handle columns on tablet, removed forced 1fr */
+
+
+    /* Fix for filters overflow on tablet/narrow screens */
+    .tasks-filters-inline {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 1rem !important;
+    }
+
+    .keys {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+    }
+
+    .tasks-filters-actions {
+        width: 100%;
+        min-width: 0 !important;
+        justify-content: space-between !important;
+    }
+    
+    .tasks-filters-actions .btn-outline {
+        flex: 1;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .nav-container {
+        flex-wrap: wrap; /* Allow wrapping for the toggle button */
+        align-items: center;
+        padding: 0.5rem 1rem;
+    }
+
+    .logo {
+        flex-grow: 1; /* Push toggle to the right */
+        padding-left: 0;
+    }
+
+    .menu-toggle {
+        display: block; /* Show hamburger on mobile */
+    }
+
+    .nav-links {
+        display: none; /* Hide links by default */
+        width: 100%;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 1rem;
+        gap: 1rem;
+        border-top: 1px solid var(--border);
+        margin-top: 0.5rem;
+    }
+
+    .nav-links.mobile-open {
+        display: flex; /* Show when toggled */
+    }
+    
+    .nav-item {
+        width: 100%;
+        text-align: center;
+        padding: 0.5rem 0;
+    }
+
+    .container {
+        padding: 0 1rem; /* Ensure some padding on sides */
+    }
+    
+    /* Improve table/list scrolling on mobile */
+    .table-responsive {
+        overflow-x: auto;
+    }
+    
+    /* Adjust spacing for mobile */
+    .tasks-page-header, .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .page-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+    
+    .page-actions > * {
+        width: 100%;
+        margin-left: 0 !important;
+        margin-bottom: 0.5rem;
+    }
+
+    /* List Items on Mobile */
+    .list-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    .list-item-main {
+        width: 100%;
+    }
+    .item-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    .item-actions {
+        width: 100%;
+        justify-content: flex-start;
+        margin-top: 0.25rem;
+    }
+    .list-badges {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    /* Fix Filters on Mobile */
+    .filters-inline {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1rem !important;
+        align-items: flex-start !important;
+    }
+
+    .filters-inline .keys {
+        flex-wrap: wrap !important;
+        white-space: normal !important;
+        width: 100%;
+    }
+    
+    .filters-inline .filter-actions {
+        width: 100% !important;
+        margin-left: 0 !important;
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .filters-inline .filter-actions > * {
+        flex: 1;
+        width: 100% !important;
+    }
 }
 
     .tasks-priority-grid .list-header{
@@ -1560,10 +1731,8 @@ html, body {
 }
 .tasks-page,
 .project-view {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
-  padding-left: 16px;
-  padding-right: 16px;
 }
 
 
