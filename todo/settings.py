@@ -81,24 +81,20 @@ LOGIN_REDIRECT_URL = "tasks:list"
 LOGOUT_REDIRECT_URL = "accounts:login"
 LOGIN_URL = "accounts:login"
 # Email – konfiguracja bezpieczna
-# Dev: konsola. Prod: SMTP z ENV
-DEBUG = True
-if DEBUG:
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    # Email Configuration:
-    EMAIL_HOST = 'smtp.gmail.com'
-    EMAIL_HOST_USER = 'listtodo.pw@gmail.com'
-    EMAIL_HOST_PASSWORD = 'USUNIETO'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
-    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
-    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
-    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
-    DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+DEBUG = os.environ.get("DEBUG", "1") == "1"
+
+# Bez EMAIL_HOST_PASSWORD wiadomości trafiają do konsoli zamiast na serwer SMTP
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or "listtodo@localhost"
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST_PASSWORD
+    else "django.core.mail.backends.console.EmailBackend"
+)
 # todo/settings.py
 # Dodajemy typowe hosty deweloperskie, aby uniknąć DisallowedHost 
 # Testujemy Continuous Deployment na Azure:
@@ -106,7 +102,10 @@ STATIC_URL = "static/"
 #STATICFILES_DIRS = [BASE_DIR / "static"]  # opcjonalnie, na dev 
 ROOT_URLCONF = "todo.urls"
 WSGI_APPLICATION = "todo.wsgi.application"
-SECRET_KEY = "USUNIETO"
+if ON_AZURE:
+    SECRET_KEY = os.environ["SECRET_KEY"]
+else:
+    SECRET_KEY = os.environ.get("SECRET_KEY", "tylko-do-pracy-lokalnej")
 
 TIME_ZONE = "Europe/Warsaw"
 USE_TZ = True

@@ -2,17 +2,14 @@ name: Django CI
 
 on:
   push:
-    branches: [ "main", "feature_frontend" ]
+    branches: [ "main", "project_demonstration" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "project_demonstration" ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
-    services:
-      # For now, SQLite (Django default) works automatically.
-      
     steps:
     - uses: actions/checkout@v4
     

@@ -8,3 +8,7 @@
 /.trae-venv
 /python_env
 /python_env
+
+db.sqlite3
+*.zip
+.env
